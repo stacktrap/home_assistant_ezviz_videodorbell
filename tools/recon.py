@@ -95,6 +95,12 @@ def main() -> int:
     parser.add_argument(
         "--out", help="file in cui salvare il dump oscurato (JSON)", default=None
     )
+    parser.add_argument(
+        "--show-serials",
+        action="store_true",
+        help="stampa a schermo i serial in chiaro, per sapere cosa passare a "
+        "--serial (non finiscono nel file e non vanno incollati altrove)",
+    )
     args = parser.parse_args()
 
     try:
@@ -120,6 +126,7 @@ def main() -> int:
         return 1
 
     report: dict[str, Any] = {"devices": {}}
+    serials_in_chiaro: list[tuple[str, str]] = []
 
     try:
         devices = client.get_device_infos()
@@ -163,6 +170,7 @@ def main() -> int:
                     entry["cloud_stream"] = {"available": False, "error": str(err)}
 
             report["devices"][entry["serial_masked"]] = entry
+            serials_in_chiaro.append((serial, info.get("name") or "senza nome"))
 
         if args.unlock is not None:
             if not args.serial:
@@ -188,6 +196,15 @@ def main() -> int:
                     report["unlock"] = {"lock_no": args.unlock, "error": str(err)}
     finally:
         client.close_session()
+
+    if args.show_serials and serials_in_chiaro:
+        print("\nSerial in chiaro (solo a schermo, non nel file):", file=sys.stderr)
+        for serial, name in serials_in_chiaro:
+            print(f"  {serial}  {name}", file=sys.stderr)
+        print(
+            "Servono per --serial. Non incollarli in issue, forum o chat.\n",
+            file=sys.stderr,
+        )
 
     text = json.dumps(report, indent=2, ensure_ascii=False, default=str)
     if args.out:

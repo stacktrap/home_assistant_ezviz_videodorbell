@@ -17,10 +17,12 @@ python3 -m venv .venv && .venv/bin/pip install pyezvizapi
 ```
 
 ```bash
-EZVIZ_USER=tua@email .venv/bin/python tools/recon.py --out recon/hp5.json
+EZVIZ_USER=tua@email .venv/bin/python tools/recon.py --show-serials --out recon/hp5.json
 ```
 
-La cartella `recon/` è in `.gitignore`: l'output resta sul tuo computer.
+La cartella `recon/` è in `.gitignore`: l'output resta sul tuo computer. I
+serial in chiaro che `--show-serials` stampa servono solo a sapere cosa passare
+al passo successivo: non finiscono nel file e non vanno incollati altrove.
 
 Per approfondire un singolo dispositivo (aggiunge la prova del relay video):
 
