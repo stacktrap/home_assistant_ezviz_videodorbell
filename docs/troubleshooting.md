@@ -90,29 +90,41 @@ Error occurred loading flow for integration ezviz_intercom:
 cannot import name 'PROFILE' from 'pyezvizapi.constants'
 ```
 
-allora l'installazione di `pyezvizapi` nel tuo Home Assistant è **mista**:
-`constants.py` proviene dalla serie 1.x (dove quel nome non esiste) mentre
-altri moduli sono della 2.x. Non è un problema di questa integrazione: in quello
-stato **anche l'integrazione EZVIZ ufficiale** smette di funzionare, perché ogni
-import della libreria passa dagli stessi moduli.
+allora l'installazione di `pyezvizapi` è **mista**: `constants.py` viene dalla
+serie 1.x (dove quel nome non esiste) mentre altri moduli sono della 2.x.
 
-Succede quando una 2.x viene installata sopra una 1.x senza rimuovere la
-precedente. Le vie d'uscita, dalla più semplice:
+### Perché succede
 
-1. **Aggiorna Home Assistant.** Le versioni recenti installano `pyezvizapi`
-   2.6.0 e ricostruiscono l'ambiente, sanando la situazione. È anche la
-   versione su cui questa integrazione è sviluppata.
-2. **Reinstalla la libreria** nell'ambiente di Home Assistant, con accesso a una
-   shell nel container di core:
+Home Assistant, **fino alla 2026.1 compresa**, installa `pyezvizapi` 1.0.0.7
+per la propria integrazione EZVIZ. Quella versione è anteriore a tutto ciò che
+serve a un videocitofono: non ha `remote_unlock`, né il pacchetto `devices`, né
+lo streaming cloud. Questa integrazione richiede la 2.6.0 o successiva.
+
+Se entrambe sono presenti, ognuna fa installare la propria versione sopra
+l'altra e la libreria resta in uno stato misto che non funziona per nessuna
+delle due. In quello stato **anche l'integrazione EZVIZ ufficiale si rompe**.
+
+### Come uscirne
+
+1. **Rimuovi l'integrazione EZVIZ ufficiale** se la usi: finché resta
+   configurata, Home Assistant reinstallerà la 1.0.0.7 a ogni avvio e il
+   problema tornerà. Questa integrazione non dipende da quella.
+2. **Reinstalla la libreria pulita.** Con Home Assistant in Docker:
 
    ```bash
-   pip install --force-reinstall --no-deps "pyezvizapi>=2.6.0"
+   docker exec homeassistant pip install --force-reinstall --no-deps "pyezvizapi>=2.6.0"
    ```
 
-   poi riavvia Home Assistant.
-3. Se hai una cartella `deps` nella configurazione, cancella al suo interno
-   `pyezvizapi` e `pyezvizapi-*.dist-info` e riavvia: Home Assistant li
-   riscarica puliti.
+   Su Home Assistant OS serve l'add-on *Advanced SSH & Web Terminal* con la
+   modalità protetta disattivata, e il comando diventa
+   `docker exec homeassistant pip install ...`.
+3. **Riavvia Home Assistant** e riaggiungi l'integrazione.
+4. Se nella configurazione esiste una cartella `deps`, cancella al suo interno
+   `pyezvizapi` e `pyezvizapi-*.dist-info` prima di riavviare: Home Assistant
+   li riscarica puliti.
+
+Dalla versione 0.1.0 l'integrazione se ne accorge da sé e, invece di un
+ImportError oscuro, scrive quale libreria ha trovato e quale serve.
 
 ## "5 is not a valid SoundMode" o stato parziale
 

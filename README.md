@@ -12,6 +12,15 @@ apertura. Installabile tramite **HACS** come repository personalizzato.
 > funzionamento in qualsiasi momento. Nessuna affiliazione con EZVIZ o
 > Hikvision. Usala a tuo rischio.
 
+> [!IMPORTANT]
+> **Non convive con l'integrazione EZVIZ ufficiale.** Home Assistant, fino alla
+> 2026.1, installa `pyezvizapi` **1.0.0.7** per la propria integrazione EZVIZ.
+> Quella versione non sa aprire i relè e non ha nulla del necessario per i
+> citofoni: questa integrazione richiede la **2.6.0 o successiva**. Le due si
+> contendono la stessa libreria e il risultato è un'installazione mista che non
+> funziona per nessuna delle due. Dettagli e riparazione:
+> [troubleshooting](docs/troubleshooting.md#invalid-handler-specified-quando-aggiungi-lintegrazione).
+
 > [!CAUTION]
 > **I pulsanti aprono cancelli reali.** Prima di esporli ad assistenti vocali,
 > dashboard condivise o automazioni, considera cosa accade se vengono premuti

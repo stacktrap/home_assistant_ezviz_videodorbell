@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
+from importlib.metadata import PackageNotFoundError, version as package_version
 import logging
 from typing import TYPE_CHECKING, Any
 
@@ -78,6 +79,45 @@ def mask_serial(serial: str | None) -> str:
     if not serial:
         return "unknown"
     return f"{serial[:6]}***" if len(serial) > 6 else "***"
+
+
+MIN_LIBRARY_VERSION = "2.6.0"
+
+
+def library_problem() -> str | None:
+    """Return why the installed pyezvizapi cannot be used, or None if it can.
+
+    Home Assistant releases up to 2026.1 pin ``pyezvizapi==1.0.0.7`` for their
+    own EZVIZ integration. That release predates everything the intercoms need:
+    no ``remote_unlock``, no ``devices`` package, no cloud streaming. Worse, if
+    both versions end up installed one over the other, the package is left in a
+    mixed state whose import errors say nothing useful.
+
+    The installed metadata can lie about such a mix, so the capability itself is
+    checked as well.
+    """
+    try:
+        installed = package_version("pyezvizapi")
+    except PackageNotFoundError:
+        return "The pyezvizapi library is not installed"
+
+    if not hasattr(EzvizClient, "remote_unlock"):
+        return (
+            f"The installed pyezvizapi ({installed}) cannot open the intercom "
+            f"relays. Version {MIN_LIBRARY_VERSION} or later is required"
+        )
+
+    try:
+        import pyezvizapi.devices.intercom_events
+        import pyezvizapi.streaming.cloud.bootstrap  # noqa: F401
+    except ImportError as err:
+        return (
+            f"The installed pyezvizapi ({installed}) is incomplete or mixed "
+            f"between versions ({err}). Version {MIN_LIBRARY_VERSION} or later "
+            "is required"
+        )
+
+    return None
 
 
 def video_channel(device: dict[str, Any], override: int = 0) -> int:

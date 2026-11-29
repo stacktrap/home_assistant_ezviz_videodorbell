@@ -31,7 +31,7 @@ from homeassistant.exceptions import (
 from homeassistant.helpers import config_validation as cv
 import homeassistant.helpers.device_registry as dr
 
-from .api import EzvizIntercomApi
+from .api import EzvizIntercomApi, library_problem
 from .const import (
     ATTR_LOCK_NO,
     CONF_ENABLE_PUSH,
@@ -80,6 +80,15 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: EzvizIntercomConfigEntry
 ) -> bool:
     """Set up one intercom from a config entry."""
+    if (problem := library_problem()) is not None:
+        # Say which library is wrong and why, instead of letting an obscure
+        # ImportError surface as "Invalid handler specified".
+        raise ConfigEntryNotReady(
+            f"{problem}. See the integration's troubleshooting guide: this "
+            "usually means Home Assistant's own EZVIZ integration pinned an "
+            "older version of the library"
+        )
+
     serial: str = entry.data[CONF_SERIAL]
 
     @callback

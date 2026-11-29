@@ -11,6 +11,13 @@ repository.
 > documented nor supported: an EZVIZ-side change can break it at any time. Not
 > affiliated with EZVIZ or Hikvision. Use at your own risk.
 
+> [!IMPORTANT]
+> **It cannot coexist with Home Assistant's own EZVIZ integration.** Core
+> releases up to 2026.1 pin `pyezvizapi` **1.0.0.7**, which cannot open the
+> relays and lacks everything the intercoms need; this integration requires
+> **2.6.0 or newer**. The two fight over the same library and leave it in a
+> mixed state that works for neither. See the troubleshooting guide.
+
 > [!CAUTION]
 > **The buttons open real gates.** Think about what happens if they are pressed
 > by mistake before exposing them to voice assistants, shared dashboards or

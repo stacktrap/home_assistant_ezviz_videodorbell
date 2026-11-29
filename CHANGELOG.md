@@ -23,6 +23,13 @@ versionamento segue [SemVer](https://semver.org/lang/it/).
   video, automazioni, troubleshooting, architettura e note sulle API.
 
 ### Corretto
+- Riconosciuta e segnalata esplicitamente la libreria `pyezvizapi` troppo
+  vecchia o in stato misto, invece di fallire con un ImportError oscuro che in
+  interfaccia appare come "Invalid handler specified". Causa tipica: Home
+  Assistant fino alla 2026.1 installa la 1.0.0.7 per la propria integrazione
+  EZVIZ, incompatibile con i videocitofoni.
+- Il listener push viene importato solo quando serve: un problema in quel
+  modulo non impedisce più il caricamento dell'integrazione.
 - Lo stato non va più in errore sui dispositivi che riportano un
   `alarmSoundMode` sconosciuto alla libreria (osservato su HP5, che riporta
   `5`): il valore viene neutralizzato e, in caso di altri campi illeggibili,
