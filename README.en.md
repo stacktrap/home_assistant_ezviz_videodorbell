@@ -36,7 +36,7 @@ escape hatch when the two buttons do not match the wiring.
 
 | Model | State |
 | --- | --- |
-| HP5 | **in development** — primary target, pending validation on real hardware |
+| HP5 (HPD5) | **in development** — API verified against real hardware ([findings](docs/recon-hp5.md)); relay-to-gate mapping still to confirm |
 | HP7 / HP7 Pro | **beta** — same protocol, untested by the author |
 | CP5 / CP7 / DP1 / DP2 | untested, may work |
 | EZVIZ cameras (not intercoms) | unsupported — use the official EZVIZ integration |

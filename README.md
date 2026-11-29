@@ -37,13 +37,15 @@ numero: la via d'uscita quando i due pulsanti non corrispondono al cablaggio.
 
 | Modello | Stato |
 | --- | --- |
-| HP5 | **in sviluppo** — target primario, da validare sul dispositivo reale |
+| HP5 (HPD5) | **in sviluppo** — API verificate su hardware reale ([scheda](docs/recon-hp5.md)); resta da validare quale relè apre quale uscita |
 | HP7 / HP7 Pro | **beta** — stesso protocollo, non testato dall'autore |
 | CP5 / CP7 / DP1 / DP2 | non testati, potrebbero funzionare |
 | Telecamere EZVIZ (non citofoni) | non supportate — usa l'integrazione EZVIZ ufficiale |
 
 L'integrazione mostra solo i dispositivi che il cloud classifica come
-videocitofono (`BDoorBell`, `DBScreen`).
+videocitofono (`BDoorBell`, `DBScreen`). Un HP5 appare sull'account come **due**
+voci con lo stesso prefisso di serial: quella giusta è il serial *composto*
+(`AAAA0000-BBBB1111`), l'unica con categoria `BDoorBell`.
 
 ## Requisiti
 

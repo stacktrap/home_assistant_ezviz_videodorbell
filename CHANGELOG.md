@@ -29,6 +29,13 @@ versionamento segue [SemVer](https://semver.org/lang/it/).
   si ripiega su uno stato ridotto invece di rendere il dispositivo
   non disponibile. Segnalato a monte come RenierM26/pyEzvizApi#497.
 
+### Verificato su hardware
+- Ricognizione su un HP5 reale (HPD5, firmware V5.3.6): categoria `BDoorBell`,
+  una sola risorsa `Video` con `localIndex` 1, nessun RTSP locale, video
+  cifrato, relay cloud dichiarato, codice evento apertura `10242`. Dettagli in
+  [docs/recon-hp5.md](docs/recon-hp5.md).
+
 ### Da fare prima della 0.1.0
-- Validazione sul dispositivo reale (HP5): mappatura dei relè, disponibilità del
-  relay video, formato degli eventi.
+- Mappatura dei relè sul posto: quale `lockNo` apre quale uscita.
+- Prova end-to-end del flusso video attraverso il relay cloud.
+- Prima installazione in un'istanza Home Assistant reale.
