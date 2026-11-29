@@ -84,7 +84,9 @@ def sanitise_device(device: dict[str, Any]) -> dict[str, Any]:
     pyezvizapi maps some numeric fields onto strict enums and raises when the
     device reports a value the enum does not know. Real HP5 units report
     ``alarmSoundMode: 5``, which no released version of the library accepts, so
-    composing the status crashes on an otherwise healthy device. Unknown values
+    composing the status crashes on an otherwise healthy device. Reported
+    upstream as RenierM26/pyEzvizApi#497; this workaround can go once that is
+    fixed and Home Assistant ships the fixed version. Unknown values
     are replaced with the library's own "unknown" member; nothing else in the
     payload is touched, and the raw value stays available in the device dict.
     """

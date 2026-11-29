@@ -88,6 +88,9 @@ dipendono dallo stato; alcuni sensori diagnostici possono restare vuoti. Se
 vedi l'avviso nei log, allega la diagnostica a una issue: il valore grezzo va
 segnalato a monte, alla libreria.
 
+Il caso dell'HP5 è segnalato come
+[RenierM26/pyEzvizApi#497](https://github.com/RenierM26/pyEzvizApi/issues/497).
+
 ## Il video non parte
 
 Nell'ordine:

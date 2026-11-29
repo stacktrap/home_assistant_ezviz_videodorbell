@@ -27,7 +27,7 @@ versionamento segue [SemVer](https://semver.org/lang/it/).
   `alarmSoundMode` sconosciuto alla libreria (osservato su HP5, che riporta
   `5`): il valore viene neutralizzato e, in caso di altri campi illeggibili,
   si ripiega su uno stato ridotto invece di rendere il dispositivo
-  non disponibile.
+  non disponibile. Segnalato a monte come RenierM26/pyEzvizApi#497.
 
 ### Da fare prima della 0.1.0
 - Validazione sul dispositivo reale (HP5): mappatura dei relè, disponibilità del
