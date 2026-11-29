@@ -36,7 +36,7 @@ escape hatch when the two buttons do not match the wiring.
 
 | Model | State |
 | --- | --- |
-| HP5 (HPD5) | **in development** — API verified against real hardware ([findings](docs/recon-hp5.md)); relay-to-gate mapping still to confirm |
+| HP5 (HPD5) | **verified on hardware** — pedestrian gate opened in the field, API and resources confirmed ([findings](docs/recon-hp5.md)); end-to-end video still unproven |
 | HP7 / HP7 Pro | **beta** — same protocol, untested by the author |
 | CP5 / CP7 / DP1 / DP2 | untested, may work |
 | EZVIZ cameras (not intercoms) | unsupported — use the official EZVIZ integration |
@@ -64,6 +64,10 @@ library, **relay 2 is the door (pedestrian)** and **relay 1 the driveway gate**,
 but wiring differs per installation. If a button opens the wrong output, swap
 the two numbers in the integration options. The two buttons are strictly
 independent: a failed unlock is reported, never retried on the other relay.
+
+On the HP5 this was developed against, **relay 2 opens the pedestrian gate**,
+confirmed in the field; relay 1 is most likely the driveway gate, not wired on
+that installation.
 
 ## Live video
 

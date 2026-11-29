@@ -34,8 +34,10 @@ versionamento segue [SemVer](https://semver.org/lang/it/).
   una sola risorsa `Video` con `localIndex` 1, nessun RTSP locale, video
   cifrato, relay cloud dichiarato, codice evento apertura `10242`. Dettagli in
   [docs/recon-hp5.md](docs/recon-hp5.md).
+- Mappatura dei relè provata sul campo: il relè 2 apre il cancello pedonale.
+  I default restano quelli della convenzione della libreria, ora confermati.
 
 ### Da fare prima della 0.1.0
-- Mappatura dei relè sul posto: quale `lockNo` apre quale uscita.
 - Prova end-to-end del flusso video attraverso il relay cloud.
+- Verifica del relè 1 quando l'uscita carrabile sarà cablata.
 - Prima installazione in un'istanza Home Assistant reale.

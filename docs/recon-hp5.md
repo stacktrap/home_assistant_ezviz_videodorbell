@@ -25,8 +25,8 @@ SSID, token o URL di snapshot.
 | Codice evento apertura | `10242` (*EZVIZ app unlock the lock*) | riconosciuto come apertura |
 | Canali video | `1` | nessun multicanale |
 | `alarmSoundMode` | `2` sul citofono, **`5`** sull'altro dispositivo | valore fuori dall'enum, vedi sotto |
-| `lockNo` 1 apre | **da verificare sul posto** | default provvisorio: cancellone |
-| `lockNo` 2 apre | **da verificare sul posto** | default provvisorio: cancello |
+| `lockNo` 2 apre | **il cancello pedonale** (verificato sul campo) | default del pulsante "Apri cancello" |
+| `lockNo` 1 apre | presumibilmente il carrabile, **uscita non cablata** | default del pulsante "Apri cancellone", non verificabile |
 
 ## Due dispositivi, uno solo è quello giusto
 
@@ -55,13 +55,22 @@ Segnalato a monte come
 L'integrazione lo neutralizza da sé, quindi non è bloccante; il workaround
 potrà sparire quando la libreria sarà corretta.
 
+## Mappatura dei relè
+
+Verificata sul campo premendo e guardando:
+
+- **relè 2 → cancello pedonale.** Confermato: l'uscita si apre davvero.
+- **relè 1 → presumibilmente il cancello carrabile.** Non verificabile su
+  questo impianto, dove quell'uscita non è ancora cablata.
+
+I default dell'integrazione (`cancello` = 2, `cancellone` = 1) coincidono
+quindi con la convenzione della libreria e, per il pedonale, con la realtà.
+Restano modificabili dalle opzioni: su un altro impianto possono essere
+invertiti.
+
 ## Cosa manca
 
-1. **Mappatura dei relè.** È l'unica informazione che nessun codice può
-   dedurre: va premuto e guardato cosa si apre. Finché non è fatta, i default
-   (`cancello` = relè 2, `cancellone` = relè 1) restano una convenzione presa
-   dalla libreria, non un dato.
-2. **Prova del relay video end-to-end.** Il cloud dichiara il server VTM e la
+1. **Prova del relay video end-to-end.** Il cloud dichiara il server VTM e la
    sonda lo raggiunge indicando il canale corretto, ma non è ancora stato
    aperto e riprodotto un flusso reale in Home Assistant.
 

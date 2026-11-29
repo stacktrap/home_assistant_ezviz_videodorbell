@@ -37,7 +37,7 @@ numero: la via d'uscita quando i due pulsanti non corrispondono al cablaggio.
 
 | Modello | Stato |
 | --- | --- |
-| HP5 (HPD5) | **in sviluppo** — API verificate su hardware reale ([scheda](docs/recon-hp5.md)); resta da validare quale relè apre quale uscita |
+| HP5 (HPD5) | **verificato su hardware** — apertura del pedonale provata sul campo, API e risorse confermate ([scheda](docs/recon-hp5.md)); manca la prova del video end-to-end |
 | HP7 / HP7 Pro | **beta** — stesso protocollo, non testato dall'autore |
 | CP5 / CP7 / DP1 / DP2 | non testati, potrebbero funzionare |
 | Telecamere EZVIZ (non citofoni) | non supportate — usa l'integrazione EZVIZ ufficiale |
@@ -83,6 +83,10 @@ ma il cablaggio varia da impianto a impianto. Se un pulsante apre l'uscita
 sbagliata, **scambia i due numeri nelle opzioni**: non serve toccare il codice.
 I due pulsanti sono rigorosamente indipendenti — se un'apertura fallisce
 l'integrazione segnala l'errore e non prova l'altro relè.
+
+Sull'HP5 su cui è stata sviluppata, il **relè 2 apre il cancello pedonale**,
+verificato sul campo; il relè 1 è con ogni probabilità il carrabile, su
+quell'impianto non ancora cablato.
 
 ## Video in diretta
 
