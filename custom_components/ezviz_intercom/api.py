@@ -11,11 +11,10 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Callable
 import logging
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pyezvizapi.client import EzvizClient
 from pyezvizapi.constants import SoundMode
-from pyezvizapi.devices.intercom_events import IntercomEvent, get_intercom_events
 from pyezvizapi.exceptions import (
     EzvizAuthTokenExpired,
     EzvizAuthVerificationCode,
@@ -23,6 +22,9 @@ from pyezvizapi.exceptions import (
 )
 
 from .const import INTERCOM_CATEGORIES
+
+if TYPE_CHECKING:
+    from pyezvizapi.devices.intercom_events import IntercomEvent
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -384,13 +386,15 @@ class EzvizIntercomApi:
         client = await self._async_client()
 
         def _events() -> tuple[IntercomEvent, ...]:
+            from pyezvizapi.devices.intercom_events import get_intercom_events
+
             return get_intercom_events(client, (serial,))
 
         try:
             return tuple(await self._async_run(_events))
         except (EzvizAuthTokenExpired, EzvizAuthVerificationCode):
             raise
-        except PyEzvizError as err:
+        except (PyEzvizError, ImportError) as err:
             _LOGGER.debug("Intercom event history unavailable: %s", err)
             return ()
 

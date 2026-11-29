@@ -74,6 +74,46 @@ Il messaggio riporta la risposta del cloud. Cause tipiche:
 - **Sessione scaduta**: riautentica.
 - **Dispositivo offline**: nessun comando arriva.
 
+## "Invalid handler specified" quando aggiungi l'integrazione
+
+Home Assistant non è riuscita a **caricare** il componente, quindi non trova il
+flusso di configurazione. Due cause, in ordine di frequenza.
+
+**Manca il riavvio.** HACS copia i file, ma le integrazioni si caricano solo
+all'avvio. Riavvia Home Assistant e riprova.
+
+**L'import della libreria fallisce.** Cerca `ezviz_intercom` nei log completi.
+Se vedi qualcosa come:
+
+```text
+Error occurred loading flow for integration ezviz_intercom:
+cannot import name 'PROFILE' from 'pyezvizapi.constants'
+```
+
+allora l'installazione di `pyezvizapi` nel tuo Home Assistant è **mista**:
+`constants.py` proviene dalla serie 1.x (dove quel nome non esiste) mentre
+altri moduli sono della 2.x. Non è un problema di questa integrazione: in quello
+stato **anche l'integrazione EZVIZ ufficiale** smette di funzionare, perché ogni
+import della libreria passa dagli stessi moduli.
+
+Succede quando una 2.x viene installata sopra una 1.x senza rimuovere la
+precedente. Le vie d'uscita, dalla più semplice:
+
+1. **Aggiorna Home Assistant.** Le versioni recenti installano `pyezvizapi`
+   2.6.0 e ricostruiscono l'ambiente, sanando la situazione. È anche la
+   versione su cui questa integrazione è sviluppata.
+2. **Reinstalla la libreria** nell'ambiente di Home Assistant, con accesso a una
+   shell nel container di core:
+
+   ```bash
+   pip install --force-reinstall --no-deps "pyezvizapi>=2.6.0"
+   ```
+
+   poi riavvia Home Assistant.
+3. Se hai una cartella `deps` nella configurazione, cancella al suo interno
+   `pyezvizapi` e `pyezvizapi-*.dist-info` e riavvia: Home Assistant li
+   riscarica puliti.
+
 ## "5 is not a valid SoundMode" o stato parziale
 
 Alcuni dispositivi (osservato su HP5) riportano un valore che la libreria

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import logging
+from typing import TYPE_CHECKING
 
 from pyezvizapi.exceptions import (
     EzvizAuthTokenExpired,
@@ -40,7 +41,9 @@ from .const import (
     SERVICE_UNLOCK,
 )
 from .coordinator import EzvizIntercomCoordinator
-from .push import EzvizPushListener
+
+if TYPE_CHECKING:
+    from .push import EzvizPushListener
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -117,8 +120,21 @@ async def async_setup_entry(
     runtime = EzvizIntercomRuntime(api=api, coordinator=coordinator)
 
     if entry.options.get(CONF_ENABLE_PUSH, True) and api.token is not None:
-        runtime.push = EzvizPushListener(hass, coordinator, api.token)
-        runtime.push.start()
+        # Imported here, not at module level: real-time push is a convenience,
+        # and the library's MQTT module pulls in a lot. If it cannot be
+        # imported, polling still gives a working integration, so this must
+        # never stop the whole thing from loading.
+        try:
+            from .push import EzvizPushListener
+
+            runtime.push = EzvizPushListener(hass, coordinator, api.token)
+            runtime.push.start()
+        except ImportError as err:
+            _LOGGER.warning(
+                "Real-time push is unavailable in this installation of the "
+                "EZVIZ library (%s); the integration will poll instead",
+                err,
+            )
 
     entry.runtime_data = runtime
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

@@ -5,9 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime
 import logging
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from pyezvizapi.devices.intercom_events import IntercomEvent
 from pyezvizapi.exceptions import (
     EzvizAuthTokenExpired,
     EzvizAuthVerificationCode,
@@ -30,6 +29,9 @@ from .const import (
     EVENT_UNLOCK,
     SCAN_INTERVAL,
 )
+
+if TYPE_CHECKING:
+    from pyezvizapi.devices.intercom_events import IntercomEvent
 
 _LOGGER = logging.getLogger(__name__)
 
