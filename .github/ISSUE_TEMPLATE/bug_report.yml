@@ -1,0 +1,61 @@
+name: Segnalazione di un problema
+description: Qualcosa non funziona come dovrebbe
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Prima di scrivere:** non incollare il serial completo, l'email, la
+        password, il codice di verifica, token o URL RTSP. Il serial va
+        troncato (`AA0000***`). La diagnostica dell'integrazione è già redatta:
+        usa quella invece dei log grezzi.
+  - type: input
+    id: model
+    attributes:
+      label: Modello del citofono
+      placeholder: "HP5, HP7, CP7..."
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Versione firmware del dispositivo
+      placeholder: "V5.3.6 build..."
+  - type: input
+    id: ha_version
+    attributes:
+      label: Versione di Home Assistant
+    validations:
+      required: true
+  - type: input
+    id: integration_version
+    attributes:
+      label: Versione dell'integrazione
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: Cosa succede
+      description: Cosa ti aspettavi e cosa è accaduto invece
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Come riprodurlo
+      placeholder: |
+        1. ...
+        2. ...
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log (con debug attivo) e diagnostica
+      render: text
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Riservatezza
+      options:
+        - label: Ho controllato di non aver incollato serial completo, email, password, codice di verifica, token o URL RTSP
+          required: true

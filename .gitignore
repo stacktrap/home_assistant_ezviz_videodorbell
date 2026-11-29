@@ -1,0 +1,36 @@
+# Dati di ricognizione: contengono serial, IP e token reali. Mai nel repo.
+recon/
+*.recon.json
+*.har
+
+# Credenziali e configurazioni locali
+.env
+secrets.yaml
+config/
+token.json
+*.pem
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.mypy_cache/
+.pytest_cache/
+dist/
+build/
+*.egg-info/
+
+# Log e media di prova
+*.log
+*.ts
+*.mp4
+*.jpg
+*.png
+!docs/img/*.png
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

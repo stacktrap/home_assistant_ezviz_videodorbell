@@ -1,0 +1,15 @@
+unlock:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: ezviz_intercom
+    lock_no:
+      required: true
+      example: 1
+      selector:
+        number:
+          min: 1
+          max: 8
+          mode: box

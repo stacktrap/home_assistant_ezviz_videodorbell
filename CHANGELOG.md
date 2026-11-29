@@ -1,0 +1,25 @@
+# Changelog
+
+Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) e il
+versionamento segue [SemVer](https://semver.org/lang/it/).
+
+## [Non rilasciato]
+
+### Aggiunto
+- Primo scheletro dell'integrazione `ezviz_intercom`: config flow con login,
+  verifica in due passaggi e scelta del citofono.
+- Due pulsanti indipendenti per cancello e cancellone, con numero di relè
+  configurabile dalle opzioni e nessun fallback sull'altro relè.
+- Servizio `ezviz_intercom.unlock` per aprire un relè arbitrario.
+- Entità camera con due sorgenti: RTSP locale quando il dispositivo lo riporta,
+  altrimenti relay cloud EZVIZ servito su una porta TCP locale.
+- Entità `event` per campanello e apertura, con push MQTT opzionale e
+  cronologia cloud di riserva.
+- Sensori diagnostici, snapshot dell'ultimo evento, diagnostica redatta.
+- Script `tools/recon.py` per la ricognizione anonimizzata del dispositivo.
+- Documentazione: README (it/en), guide di installazione, configurazione,
+  video, automazioni, troubleshooting, architettura e note sulle API.
+
+### Da fare prima della 0.1.0
+- Validazione sul dispositivo reale (HP5): mappatura dei relè, disponibilità del
+  relay video, formato degli eventi.

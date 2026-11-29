@@ -1,0 +1,25 @@
+name: Proposta di miglioramento
+description: Un'idea o una funzione che manca
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Quale problema risolve
+      description: Parti dal bisogno concreto, non dalla soluzione
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Come la immagini
+  - type: input
+    id: model
+    attributes:
+      label: Modello del citofono su cui serve
+  - type: markdown
+    attributes:
+      value: |
+        Nota: l'audio bidirezionale non è realizzabile allo stato attuale delle
+        conoscenze su questi dispositivi, e le funzioni delle telecamere EZVIZ
+        (PTZ, sirena, luci) appartengono all'integrazione EZVIZ ufficiale.

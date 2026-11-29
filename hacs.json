@@ -1,0 +1,8 @@
+{
+  "name": "EZVIZ Intercom (HP5 / HP7)",
+  "homeassistant": "2025.3.0",
+  "render_readme": true,
+  "zip_release": false,
+  "filename": "ezviz_intercom.zip",
+  "hide_default_branch": true
+}

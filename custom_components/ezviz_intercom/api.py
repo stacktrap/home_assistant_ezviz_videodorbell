@@ -1,0 +1,308 @@
+"""Thin async wrapper around the blocking pyezvizapi client.
+
+Every call into pyezvizapi performs blocking network I/O, so it must run in an
+executor thread. A single client (and therefore a single cloud session) is
+shared per config entry, and an asyncio lock serialises the calls so that a
+session refresh triggered by one request cannot race another.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Callable
+import logging
+from typing import Any
+
+from pyezvizapi.client import EzvizClient
+from pyezvizapi.devices.intercom_events import IntercomEvent, get_intercom_events
+from pyezvizapi.exceptions import (
+    EzvizAuthTokenExpired,
+    EzvizAuthVerificationCode,
+    PyEzvizError,
+)
+
+from .const import INTERCOM_CATEGORIES
+
+_LOGGER = logging.getLogger(__name__)
+
+TERMINAL_NAME = "Hassio"
+
+
+def resource_route(device: dict[str, Any]) -> tuple[str, str, str | None, str | None]:
+    """Return the feature route used by the relay actions of an intercom.
+
+    Mirrors the route the EZVIZ app uses: the ``Video`` resource of the device,
+    not whichever resource the cloud happens to list first. Falls back to the
+    documented default (``Video`` / ``1``) when the payload is unusable, so a
+    missing field degrades to the known-good route instead of an error.
+    """
+    raw = device.get("resourceInfos") or []
+    if isinstance(raw, dict):
+        resources = [item for item in raw.values() if isinstance(item, dict)]
+    elif isinstance(raw, list):
+        resources = [item for item in raw if isinstance(item, dict)]
+    else:
+        resources = []
+
+    video = [item for item in resources if item.get("resourceIdentifier") == "Video"]
+    if video:
+        resources = video
+
+    info = next(iter(resources), None)
+    resource_id = "Video"
+    local_index = "1"
+    stream_token: str | None = None
+    lock_type: str | None = None
+
+    if info:
+        identifier = info.get("resourceIdentifier")
+        if isinstance(identifier, str) and identifier:
+            resource_id = identifier
+        index = info.get("localIndex")
+        if isinstance(index, (int, str)):
+            local_index = str(index)
+        token = info.get("streamToken")
+        if isinstance(token, str) and token:
+            stream_token = token
+        if isinstance(info.get("type"), str):
+            lock_type = info["type"]
+
+    return resource_id, local_index, stream_token, lock_type
+
+
+def mask_serial(serial: str | None) -> str:
+    """Return a serial safe to put in a log line."""
+    if not serial:
+        return "unknown"
+    return f"{serial[:6]}***" if len(serial) > 6 else "***"
+
+
+class EzvizIntercomApi:
+    """Own the pyezvizapi client for one config entry."""
+
+    def __init__(
+        self,
+        hass: Any,
+        account: str,
+        password: str,
+        url: str,
+        token: dict[str, Any] | None = None,
+        *,
+        on_token_updated: Callable[[dict[str, Any]], None] | None = None,
+    ) -> None:
+        """Store credentials; the client itself is built on first use."""
+        self._hass = hass
+        self._account = account
+        self._password = password
+        self._url = url
+        self._token = token
+        self._on_token_updated = on_token_updated
+        self._client: EzvizClient | None = None
+        self._lock = asyncio.Lock()
+
+    # ------------------------------------------------------------------
+    # plumbing
+    # ------------------------------------------------------------------
+    def _build_client(self) -> EzvizClient:
+        """Create the client. Runs in an executor thread."""
+        return EzvizClient(
+            account=self._account,
+            password=self._password,
+            url=self._url,
+            token=self._token,
+            on_token_updated=self._handle_token_updated,
+        )
+
+    def _handle_token_updated(self, token: dict[str, Any]) -> None:
+        """Receive a refreshed session token from a worker thread."""
+        self._token = token
+        if self._on_token_updated is not None:
+            # Called from the library's thread: hop back onto the event loop.
+            self._hass.loop.call_soon_threadsafe(self._on_token_updated, token)
+
+    async def _async_client(self) -> EzvizClient:
+        """Return the shared client, creating it if needed."""
+        if self._client is None:
+            self._client = await self._hass.async_add_executor_job(self._build_client)
+        return self._client
+
+    async def _async_run(self, func: Callable[..., Any], *args: Any) -> Any:
+        """Run one blocking library call under the entry-wide lock."""
+        async with self._lock:
+            return await self._hass.async_add_executor_job(func, *args)
+
+    @property
+    def raw_client(self) -> EzvizClient:
+        """Return the live client for callers that must run in their own thread.
+
+        Used by the video relay, which blocks for the whole stream and therefore
+        cannot hold the entry-wide lock.
+        """
+        if self._client is None:
+            raise PyEzvizError("The EZVIZ client is not initialised yet")
+        return self._client
+
+    @property
+    def token(self) -> dict[str, Any] | None:
+        """Return the last known session token."""
+        return self._token
+
+    # ------------------------------------------------------------------
+    # authentication
+    # ------------------------------------------------------------------
+    async def async_login(self, sms_code: str | None = None) -> dict[str, Any]:
+        """Log in, optionally answering a multi-factor challenge.
+
+        Raises EzvizAuthVerificationCode when the cloud wants an SMS code.
+        """
+        client = await self._async_client()
+
+        def _login() -> dict[str, Any]:
+            client.login(sms_code=sms_code)
+            return client.export_token()
+
+        token = await self._async_run(_login)
+        self._token = token
+        if self._on_token_updated is not None:
+            self._on_token_updated(token)
+        return token
+
+    async def async_send_mfa_code(self) -> bool:
+        """Ask the cloud to send a new verification code."""
+        client = await self._async_client()
+        return bool(await self._async_run(client.send_mfa_code))
+
+    async def async_close(self) -> None:
+        """Release the HTTP session. Never logs out the shared cloud account."""
+        if self._client is None:
+            return
+        client = self._client
+        self._client = None
+        try:
+            await self._hass.async_add_executor_job(client.close_session)
+        except (PyEzvizError, OSError) as err:  # pragma: no cover - best effort
+            _LOGGER.debug("Closing EZVIZ session failed: %s", err)
+
+    # ------------------------------------------------------------------
+    # devices
+    # ------------------------------------------------------------------
+    async def async_get_devices(self) -> dict[str, Any]:
+        """Return every device on the account, keyed by serial."""
+        client = await self._async_client()
+        result = await self._async_run(client.get_device_infos)
+        return result if isinstance(result, dict) else {}
+
+    async def async_get_intercoms(self) -> dict[str, dict[str, Any]]:
+        """Return only the HP5/HP7-style intercoms of the account."""
+        devices = await self.async_get_devices()
+        intercoms: dict[str, dict[str, Any]] = {}
+        for serial, device in devices.items():
+            if not isinstance(device, dict):
+                continue
+            info = device.get("deviceInfos")
+            if not isinstance(info, dict):
+                continue
+            if info.get("deviceCategory") in INTERCOM_CATEGORIES:
+                intercoms[serial] = device
+        return intercoms
+
+    async def async_get_state(
+        self, serial: str
+    ) -> tuple[dict[str, Any], dict[str, Any]]:
+        """Return (raw device payload, composed status) with one cloud fetch.
+
+        The device payload is handed to EzvizCamera so that it does not fetch
+        the device list a second time.
+        """
+        client = await self._async_client()
+
+        def _state() -> tuple[dict[str, Any], dict[str, Any]]:
+            from pyezvizapi.devices.camera import EzvizCamera
+
+            device = client.get_device_infos(serial)
+            if not isinstance(device, dict) or not device:
+                raise PyEzvizError(
+                    f"Device {mask_serial(serial)} is not on this EZVIZ account"
+                )
+            camera = EzvizCamera(client, serial, device)
+            return device, dict(camera.status())
+
+        return await self._async_run(_state)
+
+    # ------------------------------------------------------------------
+    # actions
+    # ------------------------------------------------------------------
+    async def async_unlock(
+        self, serial: str, lock_no: int, device: dict[str, Any] | None = None
+    ) -> bool:
+        """Open exactly one relay of the intercom.
+
+        No fallback to the other relay: opening the wrong gate is worse than
+        reporting a failure the user can retry.
+        """
+        client = await self._async_client()
+        resource_id, local_index, stream_token, lock_type = resource_route(device or {})
+        token = client.export_token() if self._token is None else self._token
+        user_id = str((token or {}).get("username") or self._account)
+
+        def _unlock() -> bool:
+            return bool(
+                client.remote_unlock(
+                    serial,
+                    user_id,
+                    lock_no,
+                    resource_id=resource_id,
+                    local_index=local_index,
+                    stream_token=stream_token,
+                    lock_type=lock_type,
+                    terminal_filter_name=TERMINAL_NAME,
+                    use_terminal_bind=True,
+                )
+            )
+
+        _LOGGER.debug("Unlocking relay %s on %s", lock_no, mask_serial(serial))
+        return bool(await self._async_run(_unlock))
+
+    # ------------------------------------------------------------------
+    # events
+    # ------------------------------------------------------------------
+    async def async_get_events(self, serial: str) -> tuple[IntercomEvent, ...]:
+        """Return the recent ring/unlock history of one intercom."""
+        client = await self._async_client()
+
+        def _events() -> tuple[IntercomEvent, ...]:
+            return get_intercom_events(client, (serial,))
+
+        try:
+            return tuple(await self._async_run(_events))
+        except (EzvizAuthTokenExpired, EzvizAuthVerificationCode):
+            raise
+        except PyEzvizError as err:
+            _LOGGER.debug("Intercom event history unavailable: %s", err)
+            return ()
+
+    # ------------------------------------------------------------------
+    # video
+    # ------------------------------------------------------------------
+    async def async_cloud_stream_relay(
+        self, serial: str, output: Any, *, channel: int, media_key: str | None
+    ) -> None:
+        """Copy the cloud (VTM) stream of one intercom into ``output``.
+
+        Blocks for as long as the stream lasts, so callers run it in a thread of
+        their own rather than through the shared lock.
+        """
+        client = await self._async_client()
+        from pyezvizapi.streaming.cloud.bootstrap import copy_cloud_stream_to_mpegts
+
+        def _copy() -> None:
+            copy_cloud_stream_to_mpegts(
+                client,
+                serial,
+                output,
+                channel=channel,
+                decrypt_video=bool(media_key),
+                media_key=media_key or None,
+            )
+
+        await self._hass.async_add_executor_job(_copy)

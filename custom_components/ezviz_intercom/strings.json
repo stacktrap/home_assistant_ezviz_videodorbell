@@ -1,0 +1,126 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "EZVIZ account",
+        "description": "Sign in with the EZVIZ account the intercom is registered to. Social logins (Google, Facebook, Apple) cannot be used.",
+        "data": {
+          "username": "Email address",
+          "password": "Password",
+          "region": "Region"
+        }
+      },
+      "mfa": {
+        "title": "Verification code",
+        "description": "EZVIZ sent a verification code to the account. Enter it to finish signing in.",
+        "data": {
+          "mfa_code": "Verification code"
+        }
+      },
+      "device": {
+        "title": "Choose the intercom",
+        "description": "Only video intercoms of this account are listed.",
+        "data": {
+          "serial": "Device"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Sign in again",
+        "description": "The EZVIZ cloud rejected the stored session. Enter the account password again.",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Cannot reach the EZVIZ cloud.",
+      "invalid_auth": "Wrong email or password, or the account uses a social login.",
+      "invalid_code": "That verification code was not accepted.",
+      "mfa_not_supported_here": "This account needs a verification code: remove the integration and add it again."
+    },
+    "abort": {
+      "already_configured": "This intercom is already set up.",
+      "cannot_connect": "Cannot reach the EZVIZ cloud.",
+      "no_intercom": "No video intercom was found on this EZVIZ account."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "EZVIZ Intercom options",
+        "description": "EZVIZ numbers the relays of the intercom. Upstream, relay 2 is the door (pedestrian) and relay 1 the gate (driveway), but installations differ: if a button opens the wrong one, swap the two numbers.",
+        "data": {
+          "lock_no_gate": "Relay number for the gate button",
+          "lock_no_main_gate": "Relay number for the main gate button",
+          "video_source": "Live video source",
+          "verification_code": "Device verification code (6 characters)",
+          "relay_wrapper": "How the cloud relay URL is passed to the stream provider",
+          "relay_port": "Local relay port (0 picks a free one)",
+          "channel": "Video channel",
+          "enable_push": "Real-time events (push and event history)",
+          "ffmpeg_arguments": "RTSP path appended after the port"
+        }
+      }
+    }
+  },
+  "selector": {
+    "video_source": {
+      "options": {
+        "auto": "Automatic (LAN RTSP if available, otherwise cloud)",
+        "cloud": "EZVIZ cloud relay",
+        "rtsp": "LAN RTSP only",
+        "disabled": "No camera entity"
+      }
+    },
+    "relay_wrapper": {
+      "options": {
+        "ffmpeg": "Through ffmpeg (recommended)",
+        "raw": "Bare tcp:// URL"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "motion": { "name": "Motion" },
+      "encrypted": { "name": "Video encryption" }
+    },
+    "button": {
+      "unlock_gate": { "name": "Open gate" },
+      "unlock_main_gate": { "name": "Open main gate" }
+    },
+    "camera": {
+      "live": { "name": "Live" }
+    },
+    "event": {
+      "doorbell": { "name": "Doorbell" },
+      "unlock": { "name": "Unlock" }
+    },
+    "image": {
+      "last_event_snapshot": { "name": "Last event snapshot" }
+    },
+    "sensor": {
+      "firmware_version": { "name": "Firmware version" },
+      "wifi_signal": { "name": "Wi-Fi signal" },
+      "wifi_ssid": { "name": "Wi-Fi network" },
+      "last_alarm_time": { "name": "Last event time" },
+      "last_alarm_type": { "name": "Last event type" },
+      "local_ip": { "name": "Local IP address" }
+    }
+  },
+  "services": {
+    "unlock": {
+      "name": "Open a relay",
+      "description": "Open an arbitrary relay of the intercom by number. Use this when the two buttons do not match the wiring.",
+      "fields": {
+        "device_id": {
+          "name": "Intercom",
+          "description": "The intercom to act on."
+        },
+        "lock_no": {
+          "name": "Relay number",
+          "description": "The EZVIZ relay number to open."
+        }
+      }
+    }
+  }
+}

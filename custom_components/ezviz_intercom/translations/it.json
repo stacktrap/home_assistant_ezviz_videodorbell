@@ -1,0 +1,126 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Account EZVIZ",
+        "description": "Accedi con l'account EZVIZ a cui è registrato il videocitofono. Gli accessi social (Google, Facebook, Apple) non funzionano.",
+        "data": {
+          "username": "Indirizzo email",
+          "password": "Password",
+          "region": "Regione"
+        }
+      },
+      "mfa": {
+        "title": "Codice di verifica",
+        "description": "EZVIZ ha inviato un codice di verifica all'account. Inseriscilo per completare l'accesso.",
+        "data": {
+          "mfa_code": "Codice di verifica"
+        }
+      },
+      "device": {
+        "title": "Scegli il videocitofono",
+        "description": "Sono elencati solo i videocitofoni presenti su questo account.",
+        "data": {
+          "serial": "Dispositivo"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Accedi di nuovo",
+        "description": "Il cloud EZVIZ ha rifiutato la sessione salvata. Reinserisci la password dell'account.",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Impossibile raggiungere il cloud EZVIZ.",
+      "invalid_auth": "Email o password errate, oppure l'account usa un accesso social.",
+      "invalid_code": "Il codice di verifica non è stato accettato.",
+      "mfa_not_supported_here": "Questo account richiede un codice di verifica: rimuovi l'integrazione e riaggiungila."
+    },
+    "abort": {
+      "already_configured": "Questo videocitofono è già configurato.",
+      "cannot_connect": "Impossibile raggiungere il cloud EZVIZ.",
+      "no_intercom": "Nessun videocitofono trovato su questo account EZVIZ."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opzioni EZVIZ Intercom",
+        "description": "EZVIZ numera i relè del videocitofono. Per convenzione il relè 2 è la porta (pedonale) e il relè 1 il cancello carrabile, ma gli impianti variano: se un pulsante apre l'uscita sbagliata, scambia i due numeri.",
+        "data": {
+          "lock_no_gate": "Numero relè del pulsante \"Apri cancello\"",
+          "lock_no_main_gate": "Numero relè del pulsante \"Apri cancellone\"",
+          "video_source": "Sorgente del video in diretta",
+          "verification_code": "Codice di verifica del dispositivo (6 caratteri)",
+          "relay_wrapper": "Come passare l'URL del relay al provider di streaming",
+          "relay_port": "Porta locale del relay (0 = scelta automatica)",
+          "channel": "Canale video",
+          "enable_push": "Eventi in tempo reale (push e cronologia)",
+          "ffmpeg_arguments": "Percorso RTSP da aggiungere dopo la porta"
+        }
+      }
+    }
+  },
+  "selector": {
+    "video_source": {
+      "options": {
+        "auto": "Automatica (RTSP locale se disponibile, altrimenti cloud)",
+        "cloud": "Relay cloud EZVIZ",
+        "rtsp": "Solo RTSP locale",
+        "disabled": "Nessuna entità camera"
+      }
+    },
+    "relay_wrapper": {
+      "options": {
+        "ffmpeg": "Tramite ffmpeg (consigliato)",
+        "raw": "URL tcp:// diretto"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "motion": { "name": "Movimento" },
+      "encrypted": { "name": "Crittografia video" }
+    },
+    "button": {
+      "unlock_gate": { "name": "Apri cancello" },
+      "unlock_main_gate": { "name": "Apri cancellone" }
+    },
+    "camera": {
+      "live": { "name": "Diretta" }
+    },
+    "event": {
+      "doorbell": { "name": "Campanello" },
+      "unlock": { "name": "Apertura" }
+    },
+    "image": {
+      "last_event_snapshot": { "name": "Ultimo scatto" }
+    },
+    "sensor": {
+      "firmware_version": { "name": "Versione firmware" },
+      "wifi_signal": { "name": "Segnale Wi-Fi" },
+      "wifi_ssid": { "name": "Rete Wi-Fi" },
+      "last_alarm_time": { "name": "Ora ultimo evento" },
+      "last_alarm_type": { "name": "Tipo ultimo evento" },
+      "local_ip": { "name": "Indirizzo IP locale" }
+    }
+  },
+  "services": {
+    "unlock": {
+      "name": "Apri un relè",
+      "description": "Apre un relè qualsiasi del videocitofono indicandone il numero. Da usare quando i due pulsanti non corrispondono al cablaggio.",
+      "fields": {
+        "device_id": {
+          "name": "Videocitofono",
+          "description": "Il videocitofono su cui agire."
+        },
+        "lock_no": {
+          "name": "Numero relè",
+          "description": "Il numero del relè EZVIZ da aprire."
+        }
+      }
+    }
+  }
+}

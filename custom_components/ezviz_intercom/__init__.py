@@ -1,0 +1,195 @@
+"""The EZVIZ Intercom integration for Home Assistant.
+
+Supports the EZVIZ HP5/HP7 family of video intercoms: live video, the two gate
+relays, and ring/unlock events. Everything goes through the EZVIZ cloud, which
+is not a documented API; see the repository README for what that implies.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+import logging
+
+from pyezvizapi.exceptions import (
+    EzvizAuthTokenExpired,
+    EzvizAuthVerificationCode,
+    HTTPError,
+    InvalidURL,
+    PyEzvizError,
+)
+import voluptuous as vol
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import CONF_PASSWORD, CONF_URL, CONF_USERNAME, Platform
+from homeassistant.core import HomeAssistant, ServiceCall, callback
+from homeassistant.exceptions import (
+    ConfigEntryAuthFailed,
+    ConfigEntryNotReady,
+    HomeAssistantError,
+)
+from homeassistant.helpers import config_validation as cv
+import homeassistant.helpers.device_registry as dr
+
+from .api import EzvizIntercomApi
+from .const import (
+    ATTR_LOCK_NO,
+    CONF_ENABLE_PUSH,
+    CONF_SERIAL,
+    CONF_TOKEN_DATA,
+    DOMAIN,
+    SERVICE_UNLOCK,
+)
+from .coordinator import EzvizIntercomCoordinator
+from .push import EzvizPushListener
+
+_LOGGER = logging.getLogger(__name__)
+
+PLATFORMS: list[Platform] = [
+    Platform.BINARY_SENSOR,
+    Platform.BUTTON,
+    Platform.CAMERA,
+    Platform.EVENT,
+    Platform.IMAGE,
+    Platform.SENSOR,
+]
+
+UNLOCK_SCHEMA = vol.Schema(
+    {
+        vol.Required("device_id"): cv.string,
+        vol.Required(ATTR_LOCK_NO): vol.All(vol.Coerce(int), vol.Range(min=1, max=8)),
+    }
+)
+
+
+@dataclass
+class EzvizIntercomRuntime:
+    """What an active config entry owns at runtime."""
+
+    api: EzvizIntercomApi
+    coordinator: EzvizIntercomCoordinator
+    push: EzvizPushListener | None = None
+
+
+type EzvizIntercomConfigEntry = ConfigEntry[EzvizIntercomRuntime]
+
+
+async def async_setup_entry(
+    hass: HomeAssistant, entry: EzvizIntercomConfigEntry
+) -> bool:
+    """Set up one intercom from a config entry."""
+    serial: str = entry.data[CONF_SERIAL]
+
+    @callback
+    def _store_token(token: dict) -> None:
+        """Persist a refreshed session token in the config entry."""
+        if token != entry.data.get(CONF_TOKEN_DATA):
+            hass.config_entries.async_update_entry(
+                entry, data={**entry.data, CONF_TOKEN_DATA: token}
+            )
+
+    api = EzvizIntercomApi(
+        hass,
+        entry.data[CONF_USERNAME],
+        entry.data[CONF_PASSWORD],
+        entry.data[CONF_URL],
+        token=entry.data.get(CONF_TOKEN_DATA),
+        on_token_updated=_store_token,
+    )
+
+    if entry.data.get(CONF_TOKEN_DATA) is None:
+        try:
+            await api.async_login()
+        except EzvizAuthVerificationCode as err:
+            raise ConfigEntryAuthFailed(
+                "The EZVIZ account needs a verification code again"
+            ) from err
+        except (PyEzvizError, HTTPError, InvalidURL) as err:
+            raise ConfigEntryNotReady(f"Cannot reach the EZVIZ cloud: {err}") from err
+
+    coordinator = EzvizIntercomCoordinator(hass, entry, api, serial)
+    try:
+        await coordinator.async_config_entry_first_refresh()
+    except ConfigEntryAuthFailed:
+        await api.async_close()
+        raise
+    coordinator.prime()
+
+    runtime = EzvizIntercomRuntime(api=api, coordinator=coordinator)
+
+    if entry.options.get(CONF_ENABLE_PUSH, True) and api.token is not None:
+        runtime.push = EzvizPushListener(hass, coordinator, api.token)
+        runtime.push.start()
+
+    entry.runtime_data = runtime
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    entry.async_on_unload(entry.add_update_listener(async_reload_entry))
+
+    _async_register_services(hass)
+    return True
+
+
+async def async_unload_entry(
+    hass: HomeAssistant, entry: EzvizIntercomConfigEntry
+) -> bool:
+    """Tear down an entry."""
+    unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    runtime = entry.runtime_data
+    if runtime.push is not None:
+        await hass.async_add_executor_job(runtime.push.stop)
+    await runtime.api.async_close()
+    return unloaded
+
+
+async def async_reload_entry(
+    hass: HomeAssistant, entry: EzvizIntercomConfigEntry
+) -> None:
+    """Reload the entry when its options change."""
+    await hass.config_entries.async_reload(entry.entry_id)
+
+
+@callback
+def _async_register_services(hass: HomeAssistant) -> None:
+    """Register the integration-wide services once."""
+    if hass.services.has_service(DOMAIN, SERVICE_UNLOCK):
+        return
+
+    async def _handle_unlock(call: ServiceCall) -> None:
+        """Open an arbitrary relay number on a configured intercom.
+
+        This is the escape hatch for installations whose relays are not wired
+        the way the two buttons assume.
+        """
+        device_id: str = call.data["device_id"]
+        lock_no: int = call.data[ATTR_LOCK_NO]
+
+        device = dr.async_get(hass).async_get(device_id)
+        if device is None:
+            raise HomeAssistantError(f"Unknown device id {device_id}")
+
+        for entry_id in device.config_entries:
+            entry = hass.config_entries.async_get_entry(entry_id)
+            if entry is None or entry.domain != DOMAIN:
+                continue
+            runtime: EzvizIntercomRuntime = entry.runtime_data
+            try:
+                await runtime.api.async_unlock(
+                    runtime.coordinator.serial,
+                    lock_no,
+                    runtime.coordinator.data.device,
+                )
+            except (
+                PyEzvizError,
+                HTTPError,
+                InvalidURL,
+                EzvizAuthTokenExpired,
+            ) as err:
+                raise HomeAssistantError(f"Unlock failed: {err}") from err
+            return
+
+        raise HomeAssistantError(
+            f"Device {device_id} does not belong to an EZVIZ Intercom entry"
+        )
+
+    hass.services.async_register(
+        DOMAIN, SERVICE_UNLOCK, _handle_unlock, schema=UNLOCK_SCHEMA
+    )

@@ -1,0 +1,203 @@
+#!/usr/bin/env python3
+"""Ricognizione del videocitofono EZVIZ, senza toccare Home Assistant.
+
+Serve a scoprire cosa riporta davvero il tuo dispositivo (HP5, HP7, ...):
+categoria cloud, risorse, porta RTSP locale, disponibilità del relay video e,
+su richiesta esplicita, quale relè corrisponde a quale apertura.
+
+Le credenziali non vengono mai scritte su disco: si passano via variabili
+d'ambiente o si digitano al prompt. L'output viene oscurato (serial, IP, MAC,
+SSID, token) prima di essere stampato o salvato, così può finire in una issue.
+
+Uso:
+    python3 -m venv .venv && .venv/bin/pip install pyezvizapi
+    EZVIZ_USER=tua@email EZVIZ_PASS='...' .venv/bin/python tools/recon.py
+
+    # prova di apertura: APRE DAVVERO un cancello, una sola volta
+    ... tools/recon.py --serial AA0000000 --unlock 1
+"""
+
+from __future__ import annotations
+
+import argparse
+from getpass import getpass
+import json
+import os
+import re
+import sys
+from typing import Any
+
+REGIONS = {
+    "eu": "apiieu.ezvizlife.com",
+    "us": "apiius.ezvizlife.com",
+    "sa": "apiisa.ezvizlife.com",
+    "as": "apiias.ezvizlife.com",
+    "cn": "apiicn.ezvizlife.com",
+    "ru": "apirus.ezvizru.com",
+}
+
+SENSITIVE_KEYS = {
+    "deviceSerial",
+    "serial",
+    "mac",
+    "macAddress",
+    "mac_address",
+    "local_ip",
+    "localIp",
+    "wan_ip",
+    "netIp",
+    "ssid",
+    "sessionId",
+    "rfSessionId",
+    "encryptPwd",
+    "encrypted_pwd_hash",
+    "encryptkey",
+    "validateCode",
+    "bindCode",
+    "streamToken",
+    "userId",
+    "username",
+    "password",
+    "picUrl",
+    "last_alarm_pic",
+    "featureCode",
+    "feature_code",
+}
+
+IP_RE = re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}\b")
+
+
+def redact(value: Any) -> Any:
+    """Return a copy of ``value`` with identifying fields replaced."""
+    if isinstance(value, dict):
+        return {
+            key: ("<redatto>" if key in SENSITIVE_KEYS else redact(item))
+            for key, item in value.items()
+        }
+    if isinstance(value, list):
+        return [redact(item) for item in value]
+    if isinstance(value, str):
+        return IP_RE.sub("<ip>", value)
+    return value
+
+
+def main() -> int:
+    """Run the reconnaissance."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--region", default=os.environ.get("EZVIZ_REGION", "eu"))
+    parser.add_argument("--serial", help="limita l'analisi a un solo dispositivo")
+    parser.add_argument(
+        "--unlock",
+        type=int,
+        metavar="LOCK_NO",
+        help="APRE DAVVERO il relè indicato (1 o 2) e stampa l'esito",
+    )
+    parser.add_argument(
+        "--out", help="file in cui salvare il dump oscurato (JSON)", default=None
+    )
+    args = parser.parse_args()
+
+    try:
+        from pyezvizapi.client import EzvizClient
+        from pyezvizapi.devices.camera import EzvizCamera
+        from pyezvizapi.exceptions import EzvizAuthVerificationCode, PyEzvizError
+    except ImportError:
+        print("pyezvizapi non è installato: pip install pyezvizapi", file=sys.stderr)
+        return 2
+
+    account = os.environ.get("EZVIZ_USER") or input("Email account EZVIZ: ").strip()
+    password = os.environ.get("EZVIZ_PASS") or getpass("Password: ")
+    url = REGIONS.get(args.region, REGIONS["eu"])
+
+    client = EzvizClient(account=account, password=password, url=url)
+    try:
+        client.login()
+    except EzvizAuthVerificationCode:
+        code = input("Codice di verifica ricevuto via SMS/email: ").strip()
+        client.login(sms_code=code)
+    except PyEzvizError as err:
+        print(f"Login rifiutato: {err}", file=sys.stderr)
+        return 1
+
+    report: dict[str, Any] = {"devices": {}}
+
+    try:
+        devices = client.get_device_infos()
+        for serial, device in devices.items():
+            if args.serial and serial != args.serial:
+                continue
+            info = device.get("deviceInfos", {}) if isinstance(device, dict) else {}
+            entry: dict[str, Any] = {
+                "serial_masked": f"{serial[:6]}***",
+                "name": info.get("name"),
+                "deviceCategory": info.get("deviceCategory"),
+                "deviceSubCategory": info.get("deviceSubCategory"),
+                "version": info.get("version"),
+                "supportExt": redact(info.get("supportExt")),
+                "resourceInfos": redact(device.get("resourceInfos")),
+                "connection": redact(device.get("CONNECTION")),
+                "feature_info": redact(device.get("FEATURE_INFO")),
+            }
+            try:
+                status = dict(EzvizCamera(client, serial, device).status())
+                entry["status"] = redact(status)
+                entry["reported_local_rtsp_port"] = status.get(
+                    "reported_local_rtsp_port"
+                )
+                entry["encrypted"] = status.get("encrypted")
+            except PyEzvizError as err:
+                entry["status_error"] = str(err)
+
+            if args.serial:
+                try:
+                    from pyezvizapi.streaming.cloud.bootstrap import (
+                        get_cloud_stream_info,
+                    )
+
+                    stream = get_cloud_stream_info(client, serial)
+                    entry["cloud_stream"] = {
+                        "available": bool(stream),
+                        "keys": sorted(stream) if isinstance(stream, dict) else None,
+                    }
+                except PyEzvizError as err:
+                    entry["cloud_stream"] = {"available": False, "error": str(err)}
+
+            report["devices"][entry["serial_masked"]] = entry
+
+        if args.unlock is not None:
+            if not args.serial:
+                print("--unlock richiede anche --serial", file=sys.stderr)
+                return 2
+            answer = input(
+                f"Sto per APRIRE il relè {args.unlock}. Scrivi APRI per confermare: "
+            )
+            if answer.strip() != "APRI":
+                print("Annullato.")
+            else:
+                camera = EzvizCamera(client, args.serial)
+                try:
+                    ok = (
+                        camera.gate_unlock()
+                        if args.unlock == 1
+                        else camera.door_unlock()
+                    )
+                    print(f"Relè {args.unlock}: esito {ok}")
+                    report["unlock"] = {"lock_no": args.unlock, "result": bool(ok)}
+                except PyEzvizError as err:
+                    print(f"Relè {args.unlock}: errore {err}")
+                    report["unlock"] = {"lock_no": args.unlock, "error": str(err)}
+    finally:
+        client.close_session()
+
+    text = json.dumps(report, indent=2, ensure_ascii=False, default=str)
+    if args.out:
+        with open(args.out, "w", encoding="utf-8") as handle:
+            handle.write(text)
+        print(f"Dump oscurato salvato in {args.out}")
+    else:
+        print(text)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

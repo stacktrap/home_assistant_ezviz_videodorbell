@@ -1,0 +1,14 @@
+{
+  "domain": "ezviz_intercom",
+  "name": "EZVIZ Intercom (HP5 / HP7)",
+  "codeowners": ["@stacktrap"],
+  "config_flow": true,
+  "dependencies": ["ffmpeg", "stream"],
+  "documentation": "https://github.com/stacktrap/home_assistant_ezviz_videodorbell",
+  "integration_type": "device",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/stacktrap/home_assistant_ezviz_videodorbell/issues",
+  "loggers": ["pyezvizapi"],
+  "requirements": ["pyezvizapi==2.8.0"],
+  "version": "0.1.0"
+}
