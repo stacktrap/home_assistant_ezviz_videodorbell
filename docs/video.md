@@ -25,12 +25,21 @@ chiudi la diretta la sessione si chiude e la successiva riapre da zero.
 
 Nelle opzioni, **Modalità URL relay**:
 
-- `ffmpeg` (consigliato) → l'URL diventa `ffmpeg:tcp://127.0.0.1:<porta>#video=copy#audio=copy`.
-  go2rtc, il provider di streaming predefinito nelle versioni recenti di Home
-  Assistant, **rifiuta** un `tcp://` nudo ma lo gestisce tramite il suo handler
-  ffmpeg.
-- `raw` → `tcp://127.0.0.1:<porta>`. Prova questa se la tua installazione usa
-  ancora il componente `stream` classico.
+- `raw` (default) → `tcp://127.0.0.1:<porta>`. È la forma che apre il motore
+  **stream** di Home Assistant, che usa ffmpeg: capisce `tcp://` e non capisce
+  affatto un prefisso `ffmpeg:`, davanti al quale fallisce con
+  *Protocol not found*.
+- `ffmpeg` → `ffmpeg:tcp://127.0.0.1:<porta>#video=copy#audio=copy`. Serve solo
+  se la diretta passa per **go2rtc**, che al contrario rifiuta il `tcp://` nudo.
+
+Se non sai quale usare, lascia il default: se il video non parte e nei log
+compare `Protocol not found`, stai usando il prefisso con un motore che non lo
+capisce; se compare un errore di go2rtc sulla sorgente, vale il contrario.
+
+La **porta** è `0` per default, cioè scelta libera dal sistema: ogni citofono
+apre il proprio relay, e una porta fissa va in conflitto appena ci sono due
+dispositivi (`Address in use`). Mettila fissa solo se la dichiari a mano in
+go2rtc.
 
 ### `rtsp` — RTSP locale, se il tuo firmware lo espone
 

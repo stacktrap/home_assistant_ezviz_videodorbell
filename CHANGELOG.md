@@ -23,6 +23,14 @@ versionamento segue [SemVer](https://semver.org/lang/it/).
   video, automazioni, troubleshooting, architettura e note sulle API.
 
 ### Corretto
+- Il video non partiva su un'installazione reale per tre motivi, tutti risolti:
+  l'URL del relay usava per default il prefisso `ffmpeg:`, che il motore
+  `stream` di Home Assistant rifiuta con *Protocol not found* (ora il default è
+  l'URL `tcp://` diretto); la porta fissa 8555 andava in conflitto fra due
+  dispositivi (ora `0`, cioè porta libera, con ripiego automatico se quella
+  scelta è occupata); e veniva proposto anche il dispositivo privo di risorsa
+  `Video`, la cui camera non può funzionare (ora viene escluso dalla scelta e
+  non crea alcuna entità camera).
 - Riconosciuta e segnalata esplicitamente la libreria `pyezvizapi` troppo
   vecchia o in stato misto, invece di fallire con un ImportError oscuro che in
   interfaccia appare come "Invalid handler specified". Causa tipica: Home

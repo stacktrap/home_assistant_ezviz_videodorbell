@@ -157,13 +157,21 @@ Nell'ordine:
    una porta fissa).
 4. **Sorgente `rtsp` forzata** su un dispositivo che non espone RTSP: rimetti
    `auto` o `cloud`.
-5. **Un altro spettatore**: il relay serve una sessione per volta. Chiudi l'app
+5. **`Protocol not found` nei log**: l'opzione *Modalità URL relay* è su
+   `ffmpeg` ma la tua Home Assistant usa il proprio motore `stream`, che non
+   conosce quel prefisso. Rimettila su `raw`.
+6. **`Address in use` sulla porta del relay**: due dispositivi stanno usando la
+   stessa porta fissa. Metti la porta a `0`, così ognuno ne prende una libera.
+7. **`Could not find VTM resource for serial ...`**: quella voce non è il
+   videocitofono. Su un HP5 l'account ne espone due: solo quella con il serial
+   *composto* ha il video e i relè. Elimina l'altra.
+8. **Un altro spettatore**: il relay serve una sessione per volta. Chiudi l'app
    EZVIZ sul telefono e riprova.
 6. **"Could not find VTM server for resource ..."**: il canale video indicato
    non corrisponde alla risorsa `Video` del dispositivo. Con l'opzione *Canale
    video* a `0` l'integrazione lo ricava da sé: rimettila a `0` se l'avevi
    forzata.
-7. **Timeout del cloud**: se nei log c'è un errore sul relay VTM, riprova più
+9. **Timeout del cloud**: se nei log c'è un errore sul relay VTM, riprova più
    tardi. È un servizio EZVIZ e a volte è semplicemente lento.
 
 ## Il campanello non genera eventi

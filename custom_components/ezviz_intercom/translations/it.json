@@ -55,7 +55,7 @@
           "video_source": "Sorgente del video in diretta",
           "verification_code": "Codice di verifica del dispositivo (6 caratteri)",
           "relay_wrapper": "Come passare l'URL del relay al provider di streaming",
-          "relay_port": "Porta locale del relay (0 = scelta automatica)",
+          "relay_port": "Porta locale del relay (0 = porta libera automatica)",
           "channel": "Canale video (0 = ricavalo dal dispositivo)",
           "enable_push": "Eventi in tempo reale (push e cronologia)",
           "ffmpeg_arguments": "Percorso RTSP da aggiungere dopo la porta"
@@ -74,8 +74,8 @@
     },
     "relay_wrapper": {
       "options": {
-        "ffmpeg": "Tramite ffmpeg (consigliato)",
-        "raw": "URL tcp:// diretto"
+        "ffmpeg": "Con prefisso ffmpeg: (solo per go2rtc)",
+        "raw": "URL tcp:// diretto (motore stream di Home Assistant)"
       }
     }
   },

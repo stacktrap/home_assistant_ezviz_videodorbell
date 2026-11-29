@@ -33,7 +33,9 @@ DEFAULT_LOCK_NO_GATE: Final = 2
 DEFAULT_LOCK_NO_MAIN_GATE: Final = 1
 # 0 means: derive the channel from the device's own Video resource.
 DEFAULT_CHANNEL: Final = 0
-DEFAULT_RELAY_PORT: Final = 8555
+# 0 lets the system pick a free port: two config entries must not fight
+# over the same one.
+DEFAULT_RELAY_PORT: Final = 0
 DEFAULT_FFMPEG_ARGUMENTS: Final = "/Streaming/Channels/102"
 
 # Video source selection.
@@ -48,12 +50,17 @@ VIDEO_SOURCES: Final = [
     VIDEO_SOURCE_DISABLED,
 ]
 
-# How the cloud relay URL is handed to the stream provider. go2rtc (the default
-# stream provider in recent Home Assistant releases) refuses a bare tcp://
-# source, so it must be wrapped in its ffmpeg: handler.
+# How the cloud relay URL is handed to the stream provider.
+#
+# Home Assistant's own "stream" integration opens the URL with ffmpeg, which
+# understands tcp:// but not a "ffmpeg:" prefix: given one it fails with
+# "Protocol not found". go2rtc, on the other hand, refuses a bare tcp:// source
+# and wants exactly that prefix. The bare URL is the default because it is what
+# a stock installation uses.
 RELAY_WRAPPER_FFMPEG: Final = "ffmpeg"
 RELAY_WRAPPER_RAW: Final = "raw"
-RELAY_WRAPPERS: Final = [RELAY_WRAPPER_FFMPEG, RELAY_WRAPPER_RAW]
+RELAY_WRAPPERS: Final = [RELAY_WRAPPER_RAW, RELAY_WRAPPER_FFMPEG]
+DEFAULT_RELAY_WRAPPER: Final = RELAY_WRAPPER_RAW
 
 # --- Regions ----------------------------------------------------------------
 # API host per region, as used by pyezvizapi. The cloud may still redirect the

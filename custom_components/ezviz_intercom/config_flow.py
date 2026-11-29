@@ -52,9 +52,9 @@ from .const import (
     DEFAULT_LOCK_NO_MAIN_GATE,
     DEFAULT_REGION,
     DEFAULT_RELAY_PORT,
+    DEFAULT_RELAY_WRAPPER,
     DOMAIN,
     REGIONS,
-    RELAY_WRAPPER_FFMPEG,
     RELAY_WRAPPERS,
     VIDEO_SOURCE_AUTO,
     VIDEO_SOURCES,
@@ -314,7 +314,7 @@ class EzvizIntercomOptionsFlow(OptionsFlow):
                 ): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
                 vol.Required(
                     CONF_RELAY_WRAPPER,
-                    default=options.get(CONF_RELAY_WRAPPER, RELAY_WRAPPER_FFMPEG),
+                    default=options.get(CONF_RELAY_WRAPPER, DEFAULT_RELAY_WRAPPER),
                 ): SelectSelector(
                     SelectSelectorConfig(
                         options=RELAY_WRAPPERS,

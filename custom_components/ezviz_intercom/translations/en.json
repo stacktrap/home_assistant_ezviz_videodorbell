@@ -74,8 +74,8 @@
     },
     "relay_wrapper": {
       "options": {
-        "ffmpeg": "Through ffmpeg (recommended)",
-        "raw": "Bare tcp:// URL"
+        "ffmpeg": "Through ffmpeg: (only for go2rtc)",
+        "raw": "Bare tcp:// URL (Home Assistant's own stream engine)"
       }
     }
   },

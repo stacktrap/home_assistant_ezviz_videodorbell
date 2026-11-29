@@ -69,10 +69,27 @@ class CloudStreamRelay:
         return f"tcp://{self._host}:{self._port}"
 
     def start(self) -> None:
-        """Bind the port and start accepting viewers."""
+        """Bind the port and start accepting viewers.
+
+        A busy port must not cost the user their video: every intercom runs its
+        own relay, so a fixed port collides as soon as there is more than one.
+        When the configured port is taken, fall back to a free one.
+        """
         sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        sock.bind((self._host, self._port))
+        try:
+            sock.bind((self._host, self._port))
+        except OSError as err:
+            if self._port == 0:
+                sock.close()
+                raise
+            _LOGGER.warning(
+                "Local video relay port %s is not available (%s); using a free "
+                "port instead",
+                self._port,
+                err,
+            )
+            sock.bind((self._host, 0))
         sock.listen(1)
         sock.settimeout(ACCEPT_TIMEOUT)
         self._socket = sock

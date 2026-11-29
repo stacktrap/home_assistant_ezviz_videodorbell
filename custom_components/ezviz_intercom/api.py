@@ -120,6 +120,26 @@ def library_problem() -> str | None:
     return None
 
 
+def has_video_resource(device: dict[str, Any]) -> bool:
+    """Return whether the device exposes a Video resource.
+
+    An HP5 shows up on the account twice: the station's own serial and the
+    composite serial of the intercom. Only the latter carries a ``Video``
+    resource, and only it can stream or open relays. Offering the other one
+    produces an entry whose camera fails with "Could not find VTM resource".
+    """
+    raw = device.get("resourceInfos") or []
+    resources = (
+        list(raw.values())
+        if isinstance(raw, dict)
+        else (raw if isinstance(raw, list) else [])
+    )
+    return any(
+        isinstance(resource, dict) and resource.get("resourceIdentifier") == "Video"
+        for resource in resources
+    )
+
+
 def video_channel(device: dict[str, Any], override: int = 0) -> int:
     """Return the stream channel of the device's Video resource.
 
@@ -348,7 +368,15 @@ class EzvizIntercomApi:
                 continue
             if info.get("deviceCategory") in INTERCOM_CATEGORIES:
                 intercoms[serial] = device
-        return intercoms
+
+        # Prefer the entries that can actually stream and unlock. The fallback
+        # keeps unknown layouts selectable rather than showing nothing.
+        streamable = {
+            serial: device
+            for serial, device in intercoms.items()
+            if has_video_resource(device)
+        }
+        return streamable or intercoms
 
     async def async_get_state(
         self, serial: str

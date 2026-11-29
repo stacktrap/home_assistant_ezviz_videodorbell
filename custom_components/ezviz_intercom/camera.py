@@ -22,7 +22,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import EzvizIntercomConfigEntry
-from .api import video_channel
+from .api import has_video_resource, video_channel
 from .const import (
     CONF_CHANNEL,
     CONF_FFMPEG_ARGUMENTS,
@@ -33,6 +33,7 @@ from .const import (
     DEFAULT_CHANNEL,
     DEFAULT_FFMPEG_ARGUMENTS,
     DEFAULT_RELAY_PORT,
+    DEFAULT_RELAY_WRAPPER,
     RELAY_WRAPPER_FFMPEG,
     VIDEO_SOURCE_AUTO,
     VIDEO_SOURCE_CLOUD,
@@ -54,7 +55,20 @@ async def async_setup_entry(
     """Set up the live camera entity."""
     if entry.options.get(CONF_VIDEO_SOURCE, VIDEO_SOURCE_AUTO) == VIDEO_SOURCE_DISABLED:
         return
-    async_add_entities([EzvizIntercomCamera(entry.runtime_data.coordinator, entry)])
+
+    coordinator = entry.runtime_data.coordinator
+    device = coordinator.data.device if coordinator.data else {}
+    if not has_video_resource(device):
+        # Without a Video resource there is no stream to serve: creating the
+        # entity would only start a relay that cannot find its VTM server.
+        _LOGGER.warning(
+            "This device exposes no video resource, so no camera entity is "
+            "created. On an HP5 the intercom is the entry with the composite "
+            "serial; the other one cannot stream"
+        )
+        return
+
+    async_add_entities([EzvizIntercomCamera(coordinator, entry)])
 
 
 class EzvizIntercomCamera(EzvizIntercomEntity, Camera):
@@ -138,11 +152,11 @@ class EzvizIntercomCamera(EzvizIntercomEntity, Camera):
             self._relay = relay
 
         url = self._relay.url
-        if self._options.get(CONF_RELAY_WRAPPER, RELAY_WRAPPER_FFMPEG) == (
+        if self._options.get(CONF_RELAY_WRAPPER, DEFAULT_RELAY_WRAPPER) == (
             RELAY_WRAPPER_FFMPEG
         ):
-            # go2rtc, the default stream provider, cannot open a bare tcp://
-            # source but handles it through its ffmpeg: prefix.
+            # Only go2rtc understands this form; Home Assistant's own stream
+            # engine would report "Protocol not found".
             return f"ffmpeg:{url}#video=copy#audio=copy"
         return url
 
