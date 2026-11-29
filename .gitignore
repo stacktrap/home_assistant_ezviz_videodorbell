@@ -29,6 +29,7 @@ build/
 *.jpg
 *.png
 !docs/img/*.png
+!custom_components/ezviz_intercom/brand/*.png
 
 # OS / editor
 .DS_Store

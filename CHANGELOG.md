@@ -17,6 +17,8 @@ versionamento segue [SemVer](https://semver.org/lang/it/).
   cronologia cloud di riserva.
 - Sensori diagnostici, snapshot dell'ultimo evento, diagnostica redatta.
 - Script `tools/recon.py` per la ricognizione anonimizzata del dispositivo.
+- Icone del brand in `custom_components/ezviz_intercom/brand/`, richieste da
+  HACS finché il dominio non è nel repository `home-assistant/brands`.
 - Documentazione: README (it/en), guide di installazione, configurazione,
   video, automazioni, troubleshooting, architettura e note sulle API.
 

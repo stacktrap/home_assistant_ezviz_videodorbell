@@ -2,7 +2,7 @@
 
 Riassunto di ciò su cui l'integrazione si appoggia. Non è documentazione
 ufficiale: è quanto emerge dal codice di `pyezvizapi` (Apache-2.0) alla versione
-**2.8.0**, la versione dichiarata in `manifest.json`. Serve per capire cosa può
+**2.6.0**, la versione dichiarata in `manifest.json`. Serve per capire cosa può
 rompersi e dove guardare.
 
 ## Autenticazione
