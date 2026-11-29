@@ -149,6 +149,24 @@
           "description": "Il numero del relè EZVIZ da aprire."
         }
       }
+    },
+    "set_video_encryption": {
+      "name": "Imposta la crittografia video",
+      "description": "Attiva o disattiva la crittografia video del dispositivo. La diretta funziona solo con la crittografia disattivata, perché la decifratura non è applicabile a un flusso continuo.",
+      "fields": {
+        "device_id": {
+          "name": "Videocitofono",
+          "description": "Il videocitofono su cui agire."
+        },
+        "enable": {
+          "name": "Attiva",
+          "description": "Se la crittografia video deve essere attiva."
+        },
+        "verification_code": {
+          "name": "Codice di verifica",
+          "description": "I 6 caratteri sull'etichetta del dispositivo. In mancanza si usa quello delle opzioni."
+        }
+      }
     }
   }
 }

@@ -93,7 +93,9 @@ EVENT_TYPE_UNLOCK: Final = "lock_unlocked"
 
 # --- Services ----------------------------------------------------------------
 SERVICE_UNLOCK: Final = "unlock"
+SERVICE_SET_VIDEO_ENCRYPTION: Final = "set_video_encryption"
 ATTR_LOCK_NO: Final = "lock_no"
+ATTR_ENABLE: Final = "enable"
 
 # Keys that must never leave the installation in diagnostics or logs.
 TO_REDACT: Final = {

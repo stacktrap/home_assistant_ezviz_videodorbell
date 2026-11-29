@@ -22,7 +22,14 @@ versionamento segue [SemVer](https://semver.org/lang/it/).
 - Documentazione: README (it/en), guide di installazione, configurazione,
   video, automazioni, troubleshooting, architettura e note sulle API.
 
+### Aggiunto
+- Azione `ezviz_intercom.set_video_encryption` per attivare o disattivare la
+  crittografia video del dispositivo da Home Assistant.
+
 ### Corretto
+- Con la crittografia video attiva la diretta non viene nemmeno tentata: la
+  decifratura di `pyezvizapi` è una cattura di durata finita e rifiuta un
+  flusso continuo. Invece di un riquadro nero, ora i log dicono cosa fare.
 - Il video non partiva su un'installazione reale per tre motivi, tutti risolti:
   l'URL del relay usava per default il prefisso `ffmpeg:`, che il motore
   `stream` di Home Assistant rifiuta con *Protocol not found* (ora il default è

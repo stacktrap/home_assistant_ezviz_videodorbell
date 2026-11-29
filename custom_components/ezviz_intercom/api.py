@@ -446,6 +446,28 @@ class EzvizIntercomApi:
         _LOGGER.debug("Unlocking relay %s on %s", lock_no, mask_serial(serial))
         return bool(await self._async_run(_unlock))
 
+    async def async_set_video_encryption(
+        self, serial: str, enable: bool, verification_code: str | None
+    ) -> bool:
+        """Turn the device's video encryption on or off.
+
+        Encrypted live view cannot work: decryption in the library is a bounded
+        capture, so it refuses an open-ended stream. Turning encryption off is
+        what makes the live picture possible at all.
+        """
+        client = await self._async_client()
+
+        def _set() -> bool:
+            return bool(
+                client.set_video_enc(
+                    serial,
+                    enable=1 if enable else 0,
+                    camera_verification_code=verification_code or None,
+                )
+            )
+
+        return bool(await self._async_run(_set))
+
     # ------------------------------------------------------------------
     # events
     # ------------------------------------------------------------------

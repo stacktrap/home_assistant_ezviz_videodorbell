@@ -117,15 +117,19 @@ class EzvizIntercomCamera(EzvizIntercomEntity, Camera):
     async def _async_relay_url(self) -> str | None:
         """Return the local relay URL, starting the relay on first use."""
         status = self.coordinator.data.status if self.coordinator.data else {}
-        if status.get("encrypted") and not self._verification_code:
-            # Firmware V5.3.6 and later encrypt the stream by default. Without
-            # the key the relay connects and then delivers nothing usable, so
-            # say why instead of leaving an empty picture.
-            _LOGGER.warning(
-                "Live video is encrypted on this device but no verification "
-                "code is configured. Add the 6-character code printed next to "
-                "the device QR code in the integration options"
+        if status.get("encrypted"):
+            # Decryption in pyezvizapi is a bounded capture: it collects the
+            # whole clip before decoding, so it refuses an open-ended stream
+            # ("Encrypted cloud stream decrypt requires a positive finite
+            # duration_seconds or max_packets"). Live view is therefore only
+            # possible with encryption switched off on the device. Starting a
+            # relay anyway would just produce a black picture.
+            _LOGGER.error(
+                "Live video is not possible while video encryption is enabled "
+                "on this device. Turn it off from the EZVIZ app, or call the "
+                "ezviz_intercom.set_video_encryption action with enable: false"
             )
+            return None
 
         if self._relay is None:
             api = self._entry.runtime_data.api
@@ -138,7 +142,9 @@ class EzvizIntercomCamera(EzvizIntercomEntity, Camera):
                     self.coordinator.data.device if self.coordinator.data else {},
                     int(self._options.get(CONF_CHANNEL, DEFAULT_CHANNEL)),
                 ),
-                media_key=self._verification_code,
+                # Decryption cannot work on a live stream (see above), so
+                # the relay never attempts it.
+                media_key=None,
             )
             try:
                 await self.hass.async_add_executor_job(relay.start)

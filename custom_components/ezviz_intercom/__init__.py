@@ -33,11 +33,14 @@ import homeassistant.helpers.device_registry as dr
 
 from .api import EzvizIntercomApi, library_problem
 from .const import (
+    ATTR_ENABLE,
     ATTR_LOCK_NO,
     CONF_ENABLE_PUSH,
     CONF_SERIAL,
     CONF_TOKEN_DATA,
+    CONF_VERIFICATION_CODE,
     DOMAIN,
+    SERVICE_SET_VIDEO_ENCRYPTION,
     SERVICE_UNLOCK,
 )
 from .coordinator import EzvizIntercomCoordinator
@@ -55,6 +58,14 @@ PLATFORMS: list[Platform] = [
     Platform.IMAGE,
     Platform.SENSOR,
 ]
+
+ENCRYPTION_SCHEMA = vol.Schema(
+    {
+        vol.Required("device_id"): cv.string,
+        vol.Required(ATTR_ENABLE): cv.boolean,
+        vol.Optional(CONF_VERIFICATION_CODE): cv.string,
+    }
+)
 
 UNLOCK_SCHEMA = vol.Schema(
     {
@@ -172,6 +183,24 @@ async def async_reload_entry(
     await hass.config_entries.async_reload(entry.entry_id)
 
 
+def _resolve_entry(
+    hass: HomeAssistant, device_id: str
+) -> tuple[ConfigEntry, EzvizIntercomRuntime]:
+    """Return the loaded config entry a device id belongs to."""
+    device = dr.async_get(hass).async_get(device_id)
+    if device is None:
+        raise HomeAssistantError(f"Unknown device id {device_id}")
+
+    for entry_id in device.config_entries:
+        entry = hass.config_entries.async_get_entry(entry_id)
+        if entry is not None and entry.domain == DOMAIN:
+            return entry, entry.runtime_data
+
+    raise HomeAssistantError(
+        f"Device {device_id} does not belong to an EZVIZ Intercom entry"
+    )
+
+
 @callback
 def _async_register_services(hass: HomeAssistant) -> None:
     """Register the integration-wide services once."""
@@ -184,37 +213,38 @@ def _async_register_services(hass: HomeAssistant) -> None:
         This is the escape hatch for installations whose relays are not wired
         the way the two buttons assume.
         """
-        device_id: str = call.data["device_id"]
-        lock_no: int = call.data[ATTR_LOCK_NO]
+        _entry, runtime = _resolve_entry(hass, call.data["device_id"])
+        try:
+            await runtime.api.async_unlock(
+                runtime.coordinator.serial,
+                call.data[ATTR_LOCK_NO],
+                runtime.coordinator.data.device,
+            )
+        except (PyEzvizError, HTTPError, InvalidURL, EzvizAuthTokenExpired) as err:
+            raise HomeAssistantError(f"Unlock failed: {err}") from err
 
-        device = dr.async_get(hass).async_get(device_id)
-        if device is None:
-            raise HomeAssistantError(f"Unknown device id {device_id}")
-
-        for entry_id in device.config_entries:
-            entry = hass.config_entries.async_get_entry(entry_id)
-            if entry is None or entry.domain != DOMAIN:
-                continue
-            runtime: EzvizIntercomRuntime = entry.runtime_data
-            try:
-                await runtime.api.async_unlock(
-                    runtime.coordinator.serial,
-                    lock_no,
-                    runtime.coordinator.data.device,
-                )
-            except (
-                PyEzvizError,
-                HTTPError,
-                InvalidURL,
-                EzvizAuthTokenExpired,
-            ) as err:
-                raise HomeAssistantError(f"Unlock failed: {err}") from err
-            return
-
-        raise HomeAssistantError(
-            f"Device {device_id} does not belong to an EZVIZ Intercom entry"
+    async def _handle_encryption(call: ServiceCall) -> None:
+        """Turn the device's video encryption on or off."""
+        entry, runtime = _resolve_entry(hass, call.data["device_id"])
+        code = call.data.get(CONF_VERIFICATION_CODE) or entry.options.get(
+            CONF_VERIFICATION_CODE
         )
+        try:
+            await runtime.api.async_set_video_encryption(
+                runtime.coordinator.serial, call.data[ATTR_ENABLE], code
+            )
+        except (PyEzvizError, HTTPError, InvalidURL, EzvizAuthTokenExpired) as err:
+            raise HomeAssistantError(
+                f"Could not change video encryption: {err}"
+            ) from err
+        await runtime.coordinator.async_request_refresh()
 
     hass.services.async_register(
         DOMAIN, SERVICE_UNLOCK, _handle_unlock, schema=UNLOCK_SCHEMA
+    )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_SET_VIDEO_ENCRYPTION,
+        _handle_encryption,
+        schema=ENCRYPTION_SCHEMA,
     )

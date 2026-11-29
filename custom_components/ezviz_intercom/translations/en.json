@@ -149,6 +149,24 @@
           "description": "The EZVIZ relay number to open."
         }
       }
+    },
+    "set_video_encryption": {
+      "name": "Set video encryption",
+      "description": "Turns the device's video encryption on or off. Live view only works with it off, because decryption cannot be applied to an open-ended stream.",
+      "fields": {
+        "device_id": {
+          "name": "Intercom",
+          "description": "The intercom to act on."
+        },
+        "enable": {
+          "name": "Enabled",
+          "description": "Whether video encryption should be on."
+        },
+        "verification_code": {
+          "name": "Verification code",
+          "description": "The 6-character code on the device label. Falls back to the one in the options."
+        }
+      }
     }
   }
 }

@@ -147,8 +147,12 @@ Il caso dell'HP5 è segnalato come
 
 Nell'ordine:
 
-1. **Codice di verifica**: dal firmware V5.3.6 il flusso è cifrato. Senza codice
-   nelle opzioni la diretta non parte. Sono i 6 caratteri accanto al QR code.
+1. **Crittografia video attiva**: è la causa più comune. Con la crittografia
+   accesa la diretta non è realizzabile, perché la decifratura della libreria
+   funziona solo su catture di durata finita. Disattivala con l'azione
+   `ezviz_intercom.set_video_encryption` (`enable: false`) o dall'app EZVIZ.
+   Nei log trovi *Live video is not possible while video encryption is
+   enabled*.
 2. **Modalità URL relay**: se usi go2rtc (default nelle versioni recenti) deve
    essere `ffmpeg`. Con `raw`, go2rtc rifiuta l'URL `tcp://`.
 3. **Porta occupata**: nei log compare un errore nell'avvio del relay locale.

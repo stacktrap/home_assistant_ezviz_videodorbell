@@ -122,8 +122,10 @@ preferisce. Tutti i dettagli: [docs/video.md](docs/video.md).
 - **Audio bidirezionale non supportato**: non si può parlare dal citofono.
 - Un account EZVIZ tollera circa **10 dispositivi attivi**; usare contemporaneamente
   l'integrazione EZVIZ ufficiale sullo stesso account può far cadere la sessione.
-- Dal firmware **V5.3.6** il video è cifrato per default: senza codice di
-  verifica la diretta non parte.
+- Dal firmware **V5.3.6** il video è cifrato per default e **in quello stato la
+  diretta non è possibile**: la decifratura della libreria funziona solo su
+  catture di durata finita. Si disattiva con l'azione
+  `ezviz_intercom.set_video_encryption` o dall'app EZVIZ.
 - Lo stato dei relè **non è leggibile**: per questo l'integrazione espone
   pulsanti e non serrature. Un `lock` che mente è peggio di un pulsante.
 - Gli eventi passano dal cloud: un'interruzione di rete li perde.
