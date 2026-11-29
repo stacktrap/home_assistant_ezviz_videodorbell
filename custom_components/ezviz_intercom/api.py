@@ -19,6 +19,8 @@ from pyezvizapi.constants import SoundMode
 from pyezvizapi.exceptions import (
     EzvizAuthTokenExpired,
     EzvizAuthVerificationCode,
+    HTTPError,
+    InvalidURL,
     PyEzvizError,
 )
 
@@ -487,6 +489,36 @@ class EzvizIntercomApi:
         except (PyEzvizError, ImportError) as err:
             _LOGGER.debug("Intercom event history unavailable: %s", err)
             return ()
+
+    async def async_download_alarm_image(
+        self, serial: str, image_url: str, verification_code: str | None
+    ) -> bytes | None:
+        """Download the snapshot of an event, decrypting it when needed.
+
+        The URL the cloud reports is not publicly fetchable: Home Assistant
+        gets an error if it tries, and on recent firmware the picture is
+        encrypted with the device verification code anyway. The library knows
+        how to do both steps.
+        """
+        client = await self._async_client()
+
+        def _download() -> bytes | None:
+            return client.download_alarm_image(
+                image_url,
+                serial,
+                encryption_key=verification_code or None,
+                decrypt=bool(verification_code),
+            )
+
+        try:
+            return await self._async_run(_download)
+        except (PyEzvizError, HTTPError, InvalidURL, OSError, ValueError) as err:
+            _LOGGER.debug(
+                "Could not fetch the event snapshot for %s: %s",
+                mask_serial(serial),
+                err,
+            )
+            return None
 
     # ------------------------------------------------------------------
     # video

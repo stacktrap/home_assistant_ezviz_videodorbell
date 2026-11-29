@@ -237,7 +237,8 @@ def _async_register_services(hass: HomeAssistant) -> None:
             raise HomeAssistantError(
                 f"Could not change video encryption: {err}"
             ) from err
-        await runtime.coordinator.async_request_refresh()
+        # Reload so the camera entity appears or disappears to match.
+        await hass.config_entries.async_reload(entry.entry_id)
 
     hass.services.async_register(
         DOMAIN, SERVICE_UNLOCK, _handle_unlock, schema=UNLOCK_SCHEMA

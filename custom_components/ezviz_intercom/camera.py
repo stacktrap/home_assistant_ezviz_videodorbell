@@ -57,6 +57,19 @@ async def async_setup_entry(
         return
 
     coordinator = entry.runtime_data.coordinator
+    status = coordinator.data.status if coordinator.data else {}
+    if status.get("encrypted"):
+        # Live view cannot work while the device encrypts its video, so a
+        # camera entity would only ever show a broken player. The entity
+        # appears as soon as encryption is turned off and the entry reloads.
+        _LOGGER.warning(
+            "No camera entity is created because video encryption is enabled "
+            "on this device: live view is not possible in that state. Turn it "
+            "off with the ezviz_intercom.set_video_encryption action to get "
+            "the camera"
+        )
+        return
+
     device = coordinator.data.device if coordinator.data else {}
     if not has_video_resource(device):
         # Without a Video resource there is no stream to serve: creating the

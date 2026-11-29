@@ -27,6 +27,13 @@ versionamento segue [SemVer](https://semver.org/lang/it/).
   crittografia video del dispositivo da Home Assistant.
 
 ### Corretto
+- Lo snapshot dell'ultimo evento viene scaricato dalla sessione EZVIZ e
+  decifrato con il codice di verifica, invece di passare a Home Assistant un
+  URL che non è raggiungibile pubblicamente: niente più errori ricorrenti
+  `Image from https://apiieu.ezvizlife.com/... ERROR`.
+- Nessuna entità camera viene creata quando la crittografia video è attiva:
+  mostrerebbe soltanto un player rotto. Ricompare da sé quando la crittografia
+  viene disattivata, perché l'azione dedicata ricarica la voce.
 - Con la crittografia video attiva la diretta non viene nemmeno tentata: la
   decifratura di `pyezvizapi` è una cattura di durata finita e rifiuta un
   flusso continuo. Invece di un riquadro nero, ora i log dicono cosa fare.
