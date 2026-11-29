@@ -14,6 +14,7 @@ import logging
 from typing import Any
 
 from pyezvizapi.client import EzvizClient
+from pyezvizapi.constants import SoundMode
 from pyezvizapi.devices.intercom_events import IntercomEvent, get_intercom_events
 from pyezvizapi.exceptions import (
     EzvizAuthTokenExpired,
@@ -75,6 +76,73 @@ def mask_serial(serial: str | None) -> str:
     if not serial:
         return "unknown"
     return f"{serial[:6]}***" if len(serial) > 6 else "***"
+
+
+def sanitise_device(device: dict[str, Any]) -> dict[str, Any]:
+    """Return a copy of the cloud payload that upstream can parse.
+
+    pyezvizapi maps some numeric fields onto strict enums and raises when the
+    device reports a value the enum does not know. Real HP5 units report
+    ``alarmSoundMode: 5``, which no released version of the library accepts, so
+    composing the status crashes on an otherwise healthy device. Unknown values
+    are replaced with the library's own "unknown" member; nothing else in the
+    payload is touched, and the raw value stays available in the device dict.
+    """
+    status = device.get("STATUS")
+    if not isinstance(status, dict):
+        return device
+
+    known = {member.value for member in SoundMode}
+    raw = status.get("alarmSoundMode")
+    try:
+        value: Any = int(raw)
+    except (TypeError, ValueError):
+        value = raw
+    if value in known:
+        return device
+
+    _LOGGER.debug(
+        "Device reports an unknown alarm sound mode (%s); using the library's "
+        "unknown value so the status can still be read",
+        raw,
+    )
+    patched = dict(device)
+    patched_status = dict(status)
+    patched_status["alarmSoundMode"] = SoundMode.UNKNOWN.value
+    patched["STATUS"] = patched_status
+    return patched
+
+
+def fallback_status(serial: str, device: dict[str, Any]) -> dict[str, Any]:
+    """Compose a minimal status straight from the cloud payload.
+
+    Used when the library cannot compose the full status for this device. It
+    keeps the integration usable - the relays and the live video do not depend
+    on the status - instead of taking the whole device offline.
+    """
+    info = device.get("deviceInfos")
+    info = info if isinstance(info, dict) else {}
+    connection = device.get("CONNECTION")
+    connection = connection if isinstance(connection, dict) else {}
+    status = device.get("STATUS")
+    status = status if isinstance(status, dict) else {}
+
+    return {
+        "serial": serial,
+        "name": info.get("name"),
+        "version": info.get("version"),
+        "status": info.get("status"),
+        "device_category": info.get("deviceCategory"),
+        "device_sub_category": info.get("deviceSubCategory"),
+        "local_ip": connection.get("localIp"),
+        "wan_ip": connection.get("netIp"),
+        "reported_local_rtsp_port": connection.get("localRtspPort"),
+        "local_rtsp_port": str(connection.get("localRtspPort") or "554"),
+        "encrypted": bool(status.get("isEncrypt")),
+        "Motion_Trigger": False,
+        "WIFI": device.get("WIFI"),
+        "partial": True,
+    }
 
 
 class EzvizIntercomApi:
@@ -224,8 +292,19 @@ class EzvizIntercomApi:
                 raise PyEzvizError(
                     f"Device {mask_serial(serial)} is not on this EZVIZ account"
                 )
-            camera = EzvizCamera(client, serial, device)
-            return device, dict(camera.status())
+            try:
+                camera = EzvizCamera(client, serial, sanitise_device(device))
+                return device, dict(camera.status())
+            except (ValueError, KeyError, TypeError) as err:
+                # A field the library cannot interpret must not cost us the
+                # relays and the live video, which do not need the status.
+                _LOGGER.warning(
+                    "Could not compose the full status of %s (%s); falling back "
+                    "to the values the cloud payload provides directly",
+                    mask_serial(serial),
+                    err,
+                )
+                return device, fallback_status(serial, device)
 
         return await self._async_run(_state)
 

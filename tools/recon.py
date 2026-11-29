@@ -81,6 +81,30 @@ def redact(value: Any) -> Any:
     return value
 
 
+def sanitise(device: dict, known_sound_modes: set) -> dict:
+    """Neutralise values that make pyezvizapi raise while composing the status.
+
+    Real HP5 units report ``alarmSoundMode: 5``, which the library's SoundMode
+    enum does not know, so ``status()`` raises ValueError on a perfectly
+    healthy device. The raw value is kept in the report.
+    """
+    status = device.get("STATUS")
+    if not isinstance(status, dict):
+        return device
+    raw = status.get("alarmSoundMode")
+    try:
+        value = int(raw)
+    except (TypeError, ValueError):
+        value = raw
+    if value in known_sound_modes:
+        return device
+    patched = dict(device)
+    patched_status = dict(status)
+    patched_status["alarmSoundMode"] = -1
+    patched["STATUS"] = patched_status
+    return patched
+
+
 def main() -> int:
     """Run the reconnaissance."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -105,6 +129,7 @@ def main() -> int:
 
     try:
         from pyezvizapi.client import EzvizClient
+        from pyezvizapi.constants import SoundMode
         from pyezvizapi.devices.camera import EzvizCamera
         from pyezvizapi.exceptions import EzvizAuthVerificationCode, PyEzvizError
     except ImportError:
@@ -145,15 +170,28 @@ def main() -> int:
                 "connection": redact(device.get("CONNECTION")),
                 "feature_info": redact(device.get("FEATURE_INFO")),
             }
+            raw_status = device.get("STATUS")
+            entry["alarm_sound_mode_raw"] = (
+                raw_status.get("alarmSoundMode")
+                if isinstance(raw_status, dict)
+                else None
+            )
+            known = {member.value for member in SoundMode}
             try:
-                status = dict(EzvizCamera(client, serial, device).status())
+                camera = EzvizCamera(client, serial, sanitise(device, known))
+                status = dict(camera.status())
                 entry["status"] = redact(status)
                 entry["reported_local_rtsp_port"] = status.get(
                     "reported_local_rtsp_port"
                 )
                 entry["encrypted"] = status.get("encrypted")
-            except PyEzvizError as err:
-                entry["status_error"] = str(err)
+            except (PyEzvizError, ValueError, KeyError, TypeError) as err:
+                # One unreadable device must not abort the whole reconnaissance.
+                entry["status_error"] = f"{type(err).__name__}: {err}"
+                print(
+                    f"  ! stato non leggibile per {entry['serial_masked']}: {err}",
+                    file=sys.stderr,
+                )
 
             if args.serial:
                 try:

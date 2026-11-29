@@ -74,6 +74,20 @@ Il messaggio riporta la risposta del cloud. Cause tipiche:
 - **Sessione scaduta**: riautentica.
 - **Dispositivo offline**: nessun comando arriva.
 
+## "5 is not a valid SoundMode" o stato parziale
+
+Alcuni dispositivi (osservato su HP5) riportano un valore che la libreria
+`pyezvizapi` non conosce per il campo `alarmSoundMode`, e la composizione dello
+stato va in errore. L'integrazione lo neutralizza da sé: sostituisce il valore
+sconosciuto con quello "ignoto" della libreria e, se qualcosa va comunque
+storto, ripiega su uno stato ridotto ricavato direttamente dalla risposta del
+cloud, segnalandolo nei log con un avviso.
+
+Conseguenze pratiche: i pulsanti e il video continuano a funzionare, perché non
+dipendono dallo stato; alcuni sensori diagnostici possono restare vuoti. Se
+vedi l'avviso nei log, allega la diagnostica a una issue: il valore grezzo va
+segnalato a monte, alla libreria.
+
 ## Il video non parte
 
 Nell'ordine:

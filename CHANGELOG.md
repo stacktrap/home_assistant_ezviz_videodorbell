@@ -22,6 +22,13 @@ versionamento segue [SemVer](https://semver.org/lang/it/).
 - Documentazione: README (it/en), guide di installazione, configurazione,
   video, automazioni, troubleshooting, architettura e note sulle API.
 
+### Corretto
+- Lo stato non va più in errore sui dispositivi che riportano un
+  `alarmSoundMode` sconosciuto alla libreria (osservato su HP5, che riporta
+  `5`): il valore viene neutralizzato e, in caso di altri campi illeggibili,
+  si ripiega su uno stato ridotto invece di rendere il dispositivo
+  non disponibile.
+
 ### Da fare prima della 0.1.0
 - Validazione sul dispositivo reale (HP5): mappatura dei relè, disponibilità del
   relay video, formato degli eventi.
