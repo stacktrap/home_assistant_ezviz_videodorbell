@@ -150,7 +150,7 @@ def main() -> int:
         print(f"Login rifiutato: {err}", file=sys.stderr)
         return 1
 
-    report: dict[str, Any] = {"devices": {}}
+    report: dict[str, Any] = {"devices": []}
     serials_in_chiaro: list[tuple[str, str]] = []
 
     try:
@@ -160,7 +160,7 @@ def main() -> int:
                 continue
             info = device.get("deviceInfos", {}) if isinstance(device, dict) else {}
             entry: dict[str, Any] = {
-                "serial_masked": f"{serial[:6]}***",
+                "serial_masked": f"{serial[:4]}***{serial[-3:]}",
                 "name": info.get("name"),
                 "deviceCategory": info.get("deviceCategory"),
                 "deviceSubCategory": info.get("deviceSubCategory"),
@@ -207,7 +207,10 @@ def main() -> int:
                 except PyEzvizError as err:
                     entry["cloud_stream"] = {"available": False, "error": str(err)}
 
-            report["devices"][entry["serial_masked"]] = entry
+            # Una lista, non un dizionario per serial mascherato: due
+            # dispositivi dello stesso impianto condividono il prefisso e si
+            # sovrascriverebbero a vicenda.
+            report["devices"].append(entry)
             serials_in_chiaro.append((serial, info.get("name") or "senza nome"))
 
         if args.unlock is not None:
@@ -234,6 +237,22 @@ def main() -> int:
                     report["unlock"] = {"lock_no": args.unlock, "error": str(err)}
     finally:
         client.close_session()
+
+    intercoms = [
+        dev for dev in report["devices"] if dev.get("deviceCategory") == "BDoorBell"
+    ]
+    if intercoms:
+        print(
+            "\nDispositivi riconosciuti come videocitofono (quelli che "
+            "l'integrazione mostrer\u00e0):",
+            file=sys.stderr,
+        )
+        for dev in intercoms:
+            print(
+                f"  {dev['serial_masked']}  {dev.get('name')}  "
+                f"[{dev.get('deviceSubCategory')}]",
+                file=sys.stderr,
+            )
 
     if args.show_serials and serials_in_chiaro:
         print("\nSerial in chiaro (solo a schermo, non nel file):", file=sys.stderr)
