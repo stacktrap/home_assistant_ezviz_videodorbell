@@ -332,7 +332,7 @@ class EzvizIntercomOptionsFlow(OptionsFlow):
                     CONF_CHANNEL,
                     default=options.get(CONF_CHANNEL, DEFAULT_CHANNEL),
                 ): NumberSelector(
-                    NumberSelectorConfig(min=1, max=8, mode=NumberSelectorMode.BOX)
+                    NumberSelectorConfig(min=0, max=8, mode=NumberSelectorMode.BOX)
                 ),
                 vol.Required(
                     CONF_ENABLE_PUSH,

@@ -56,7 +56,7 @@
           "verification_code": "Device verification code (6 characters)",
           "relay_wrapper": "How the cloud relay URL is passed to the stream provider",
           "relay_port": "Local relay port (0 picks a free one)",
-          "channel": "Video channel",
+          "channel": "Video channel (0 = derive it from the device)",
           "enable_push": "Real-time events (push and event history)",
           "ffmpeg_arguments": "RTSP path appended after the port"
         }
@@ -81,30 +81,58 @@
   },
   "entity": {
     "binary_sensor": {
-      "motion": { "name": "Motion" },
-      "encrypted": { "name": "Video encryption" }
+      "motion": {
+        "name": "Motion"
+      },
+      "encrypted": {
+        "name": "Video encryption"
+      }
     },
     "button": {
-      "unlock_gate": { "name": "Open gate" },
-      "unlock_main_gate": { "name": "Open main gate" }
+      "unlock_gate": {
+        "name": "Open gate"
+      },
+      "unlock_main_gate": {
+        "name": "Open main gate"
+      }
     },
     "camera": {
-      "live": { "name": "Live" }
+      "live": {
+        "name": "Live"
+      }
     },
     "event": {
-      "doorbell": { "name": "Doorbell" },
-      "unlock": { "name": "Unlock" }
+      "doorbell": {
+        "name": "Doorbell"
+      },
+      "unlock": {
+        "name": "Unlock"
+      }
     },
     "image": {
-      "last_event_snapshot": { "name": "Last event snapshot" }
+      "last_event_snapshot": {
+        "name": "Last event snapshot"
+      }
     },
     "sensor": {
-      "firmware_version": { "name": "Firmware version" },
-      "wifi_signal": { "name": "Wi-Fi signal" },
-      "wifi_ssid": { "name": "Wi-Fi network" },
-      "last_alarm_time": { "name": "Last event time" },
-      "last_alarm_type": { "name": "Last event type" },
-      "local_ip": { "name": "Local IP address" }
+      "firmware_version": {
+        "name": "Firmware version"
+      },
+      "wifi_signal": {
+        "name": "Wi-Fi signal"
+      },
+      "wifi_ssid": {
+        "name": "Wi-Fi network"
+      },
+      "last_alarm_time": {
+        "name": "Last event time"
+      },
+      "last_alarm_type": {
+        "name": "Last event type"
+      },
+      "local_ip": {
+        "name": "Local IP address"
+      }
     }
   },
   "services": {

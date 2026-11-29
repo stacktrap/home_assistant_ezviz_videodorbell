@@ -22,6 +22,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import EzvizIntercomConfigEntry
+from .api import video_channel
 from .const import (
     CONF_CHANNEL,
     CONF_FFMPEG_ARGUMENTS,
@@ -119,7 +120,10 @@ class EzvizIntercomCamera(EzvizIntercomEntity, Camera):
                 lambda: api.raw_client,
                 self._serial,
                 port=int(self._options.get(CONF_RELAY_PORT, DEFAULT_RELAY_PORT) or 0),
-                channel=int(self._options.get(CONF_CHANNEL, DEFAULT_CHANNEL)),
+                channel=video_channel(
+                    self.coordinator.data.device if self.coordinator.data else {},
+                    int(self._options.get(CONF_CHANNEL, DEFAULT_CHANNEL)),
+                ),
                 media_key=self._verification_code,
             )
             try:

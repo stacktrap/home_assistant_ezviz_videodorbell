@@ -56,7 +56,7 @@
           "verification_code": "Codice di verifica del dispositivo (6 caratteri)",
           "relay_wrapper": "Come passare l'URL del relay al provider di streaming",
           "relay_port": "Porta locale del relay (0 = scelta automatica)",
-          "channel": "Canale video",
+          "channel": "Canale video (0 = ricavalo dal dispositivo)",
           "enable_push": "Eventi in tempo reale (push e cronologia)",
           "ffmpeg_arguments": "Percorso RTSP da aggiungere dopo la porta"
         }
@@ -81,30 +81,58 @@
   },
   "entity": {
     "binary_sensor": {
-      "motion": { "name": "Movimento" },
-      "encrypted": { "name": "Crittografia video" }
+      "motion": {
+        "name": "Movimento"
+      },
+      "encrypted": {
+        "name": "Crittografia video"
+      }
     },
     "button": {
-      "unlock_gate": { "name": "Apri cancello" },
-      "unlock_main_gate": { "name": "Apri cancellone" }
+      "unlock_gate": {
+        "name": "Apri cancello"
+      },
+      "unlock_main_gate": {
+        "name": "Apri cancellone"
+      }
     },
     "camera": {
-      "live": { "name": "Diretta" }
+      "live": {
+        "name": "Diretta"
+      }
     },
     "event": {
-      "doorbell": { "name": "Campanello" },
-      "unlock": { "name": "Apertura" }
+      "doorbell": {
+        "name": "Campanello"
+      },
+      "unlock": {
+        "name": "Apertura"
+      }
     },
     "image": {
-      "last_event_snapshot": { "name": "Ultimo scatto" }
+      "last_event_snapshot": {
+        "name": "Ultimo scatto"
+      }
     },
     "sensor": {
-      "firmware_version": { "name": "Versione firmware" },
-      "wifi_signal": { "name": "Segnale Wi-Fi" },
-      "wifi_ssid": { "name": "Rete Wi-Fi" },
-      "last_alarm_time": { "name": "Ora ultimo evento" },
-      "last_alarm_type": { "name": "Tipo ultimo evento" },
-      "local_ip": { "name": "Indirizzo IP locale" }
+      "firmware_version": {
+        "name": "Versione firmware"
+      },
+      "wifi_signal": {
+        "name": "Segnale Wi-Fi"
+      },
+      "wifi_ssid": {
+        "name": "Rete Wi-Fi"
+      },
+      "last_alarm_time": {
+        "name": "Ora ultimo evento"
+      },
+      "last_alarm_type": {
+        "name": "Tipo ultimo evento"
+      },
+      "local_ip": {
+        "name": "Indirizzo IP locale"
+      }
     }
   },
   "services": {

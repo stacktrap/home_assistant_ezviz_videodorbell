@@ -31,7 +31,8 @@ CONF_FFMPEG_ARGUMENTS: Final = "ffmpeg_arguments"
 
 DEFAULT_LOCK_NO_GATE: Final = 2
 DEFAULT_LOCK_NO_MAIN_GATE: Final = 1
-DEFAULT_CHANNEL: Final = 1
+# 0 means: derive the channel from the device's own Video resource.
+DEFAULT_CHANNEL: Final = 0
 DEFAULT_RELAY_PORT: Final = 8555
 DEFAULT_FFMPEG_ARGUMENTS: Final = "/Streaming/Channels/102"
 

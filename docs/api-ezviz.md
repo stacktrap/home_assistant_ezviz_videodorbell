@@ -63,6 +63,12 @@ PUT /v3/iot-feature/action/{serial}/{resource}/{localIndex}/DoorLockMgr/RemoteUn
 - Con questi si costruisce un URL del protocollo proprietario *ysproto*, non
   RTSP: la libreria apre una sessione TCP, riceve pacchetti RTP/MPEG-PS e li
   riassembla in MPEG-TS con ffmpeg.
+- **Il canale conta.** Il server VTM è associato a una *risorsa*, non al
+  dispositivo. Se non si indica il canale, la libreria prende la prima risorsa
+  del dispositivo: su questi citofoni è quella `global`, che non ha un VTM
+  associato, e si ottiene `Could not find VTM server for resource ...`. Il
+  valore giusto è il `localIndex` della risorsa `Video` (1 sull'HP5 osservato).
+  L'integrazione lo ricava da sé dal payload del dispositivo.
 - Il flusso può essere cifrato (AES, chiave derivata dal codice di verifica a 6
   caratteri): dal firmware V5.3.6 lo è per default.
 - L'RTSP locale esiste solo su alcuni firmware. Il cloud lo annuncia in

@@ -78,6 +78,38 @@ def mask_serial(serial: str | None) -> str:
     return f"{serial[:6]}***" if len(serial) > 6 else "***"
 
 
+def video_channel(device: dict[str, Any], override: int = 0) -> int:
+    """Return the stream channel of the device's Video resource.
+
+    pyezvizapi looks the VTM server up by resource. Called without a channel it
+    picks the device's *first* resource, which on these intercoms is the
+    ``global`` one, and that has no VTM server attached: the stream then fails
+    with "Could not find VTM server for resource ...". The channel to ask for
+    is the ``localIndex`` of the ``Video`` resource.
+
+    ``override`` wins when it is non-zero, for installations that need to force
+    a different channel.
+    """
+    if override:
+        return override
+
+    raw = device.get("resourceInfos") or []
+    resources = (
+        list(raw.values())
+        if isinstance(raw, dict)
+        else (raw if isinstance(raw, list) else [])
+    )
+    for resource in resources:
+        if not isinstance(resource, dict):
+            continue
+        if resource.get("resourceIdentifier") != "Video":
+            continue
+        index = str(resource.get("localIndex", ""))
+        if index.isdigit():
+            return int(index)
+    return 1
+
+
 def sanitise_device(device: dict[str, Any]) -> dict[str, Any]:
     """Return a copy of the cloud payload that upstream can parse.
 

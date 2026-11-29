@@ -194,18 +194,40 @@ def main() -> int:
                 )
 
             if args.serial:
+                # Il canale deve essere il localIndex della risorsa Video: con
+                # channel=None la libreria prende la prima risorsa del
+                # dispositivo, che su questi citofoni è "global" e non ha un
+                # server VTM associato.
+                channel = 1
+                for res in device.get("resourceInfos") or []:
+                    if (
+                        isinstance(res, dict)
+                        and res.get("resourceIdentifier") == "Video"
+                        and str(res.get("localIndex", "")).isdigit()
+                    ):
+                        channel = int(res["localIndex"])
+                        break
+                entry["video_channel"] = channel
                 try:
                     from pyezvizapi.streaming.cloud.bootstrap import (
                         get_cloud_stream_info,
                     )
 
-                    stream = get_cloud_stream_info(client, serial)
+                    stream = get_cloud_stream_info(
+                        client, serial, channel=channel, refresh_vtm=True
+                    )
+                    url = stream.get("stream_url") if isinstance(stream, dict) else None
                     entry["cloud_stream"] = {
-                        "available": bool(stream),
+                        "available": bool(url),
+                        # L'URL contiene il token di streaming: mai nel report.
+                        "url_scheme": url.split("://", 1)[0] if url else None,
                         "keys": sorted(stream) if isinstance(stream, dict) else None,
                     }
-                except PyEzvizError as err:
-                    entry["cloud_stream"] = {"available": False, "error": str(err)}
+                except (PyEzvizError, ValueError, KeyError, TypeError) as err:
+                    entry["cloud_stream"] = {
+                        "available": False,
+                        "error": f"{type(err).__name__}: {err}",
+                    }
 
             # Una lista, non un dizionario per serial mascherato: due
             # dispositivi dello stesso impianto condividono il prefisso e si

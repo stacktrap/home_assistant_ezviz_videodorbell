@@ -19,7 +19,8 @@ SSID, token o URL di snapshot.
 | Porta RTSP dichiarata | `0` | nessun RTSP locale: si usa il relay cloud |
 | `local_rtsp_port` (libreria) | `"554"` | valore fittizio, da ignorare |
 | Risorse `Video` | una sola, `localIndex` `1` | la rotta dei relè è quella attesa |
-| Relay cloud (VTM) | dichiarato, `vtm<regione>.ezvizlife.com:8554` | diretta realizzabile |
+| Relay cloud (VTM) | dichiarato, `vtm<regione>.ezvizlife.com:8554`, associato alla risorsa `Video` | diretta realizzabile, ma solo indicando il canale giusto |
+| Canale video | `1` (il `localIndex` della risorsa `Video`) | ricavato in automatico dall'integrazione |
 | Porte LAN | `localCmdPort` 9010, `localStreamPort` 9020 | protocollo locale presente ma non usato |
 | Codice evento apertura | `10242` (*EZVIZ app unlock the lock*) | riconosciuto come apertura |
 | Canali video | `1` | nessun multicanale |
@@ -60,8 +61,18 @@ potrà sparire quando la libreria sarà corretta.
    dedurre: va premuto e guardato cosa si apre. Finché non è fatta, i default
    (`cancello` = relè 2, `cancellone` = relè 1) restano una convenzione presa
    dalla libreria, non un dato.
-2. **Prova del relay video end-to-end.** Il relay è dichiarato dal cloud, ma
-   non è ancora stato aperto un flusso reale.
+2. **Prova del relay video end-to-end.** Il cloud dichiara il server VTM e la
+   sonda lo raggiunge indicando il canale corretto, ma non è ancora stato
+   aperto e riprodotto un flusso reale in Home Assistant.
+
+## Una trappola trovata qui
+
+La prima sonda falliva con `Could not find VTM server for resource <id>`.
+Non era il dispositivo: il server VTM è associato alla risorsa `Video`, mentre
+la libreria, se non le si indica il canale, usa la prima risorsa del
+dispositivo — qui `global`, che non ha alcun VTM. L'integrazione ricava il
+canale dal `localIndex` della risorsa `Video`, quindi non ci cade; l'opzione
+*Canale video* lasciata a `0` significa esattamente "ricavalo".
 
 ## Rifare la ricognizione
 
