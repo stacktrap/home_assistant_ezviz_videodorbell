@@ -2,8 +2,10 @@
 
 Riassunto di ciò su cui l'integrazione si appoggia. Non è documentazione
 ufficiale: è quanto emerge dal codice di `pyezvizapi` (Apache-2.0) alla versione
-**2.6.0**, la versione dichiarata in `manifest.json`. Serve per capire cosa può
-rompersi e dove guardare.
+**2.6.0**, il minimo dichiarato in `manifest.json`. La versione effettivamente
+installata la decide Home Assistant core, che dipende dalla stessa libreria per
+l'integrazione EZVIZ ufficiale. Serve per capire cosa può rompersi e dove
+guardare.
 
 ## Autenticazione
 
